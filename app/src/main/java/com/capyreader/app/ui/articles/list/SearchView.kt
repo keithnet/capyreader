@@ -59,6 +59,7 @@ fun SearchView(
     enableMarkReadOnScroll: Boolean,
     onMarkAllRead: (range: MarkRead) -> Unit,
     onSelect: (article: Article) -> Unit,
+    isFeedListPinned: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     val query = search.query.orEmpty()
@@ -76,10 +77,14 @@ fun SearchView(
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
         Scaffold(
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.listPaneInsets(),
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.listPaneInsets(
+                isFeedListPinned = isFeedListPinned
+            ),
             topBar = {
                 TopAppBar(
-                    windowInsets = TopAppBarDefaults.windowInsets.listPaneInsets(),
+                    windowInsets = TopAppBarDefaults.windowInsets.listPaneInsets(
+                        isFeedListPinned = isFeedListPinned
+                    ),
                     navigationIcon = {
                         IconButton(onClick = search.clear) {
                             Icon(

@@ -75,6 +75,7 @@ object SettingsRegistry {
                         Setting.SHOW_FEED_ICONS,
                         Setting.SHOW_SUMMARY,
                         Setting.SHORTEN_TITLES,
+                        Setting.SHOW_READ_TOGGLE,
                         Setting.IMAGE_PREVIEW,
                         Setting.UNREAD_BADGES,
                     ),
@@ -142,6 +143,17 @@ object SettingsRegistry {
                     ),
                 ),
                 SettingsSection(
+                    title = R.string.settings_section_layout,
+                    settings = listOf(
+                        Setting.SINGLE_PANE_ARTICLES,
+                        Setting.PIN_FEED_LIST,
+                        Setting.ARTICLE_WIDTH,
+                        Setting.SINGLE_PANE_SETTINGS,
+                        Setting.OPEN_EXTERNAL_LINKS_ADJACENT,
+                        Setting.FULL_WIDTH_MEDIA_CAPTIONS,
+                    ),
+                ),
+                SettingsSection(
                     title = R.string.settings_section_e_ink,
                     settings = listOf(
                         Setting.REDUCE_MOTION,
@@ -206,6 +218,7 @@ object SettingsRegistry {
             Setting.SHOW_FEED_ICONS -> R.string.settings_article_list_feed_icons
             Setting.SHOW_SUMMARY -> R.string.settings_article_list_summary
             Setting.SHORTEN_TITLES -> R.string.settings_article_list_shorten_titles
+            Setting.SHOW_READ_TOGGLE -> R.string.settings_article_list_read_toggle
             Setting.IMAGE_PREVIEW -> R.string.image_preview_label
             Setting.LIST_SWIPE_START -> R.string.settings_gestures_list_row_swipe_start
             Setting.LIST_SWIPE_END -> R.string.settings_gestures_list_row_swipe_end
@@ -235,6 +248,12 @@ object SettingsRegistry {
             Setting.THEME -> R.string.theme_menu_label
             Setting.PURE_BLACK -> R.string.settings_pure_black_dark_mode
             Setting.ACCENT_COLORS -> R.string.settings_accent_colors
+            Setting.SINGLE_PANE_ARTICLES -> R.string.settings_single_pane_articles_title
+            Setting.PIN_FEED_LIST -> R.string.settings_pin_feed_list_title
+            Setting.ARTICLE_WIDTH -> R.string.settings_article_width_title
+            Setting.SINGLE_PANE_SETTINGS -> R.string.settings_single_pane_settings_title
+            Setting.OPEN_EXTERNAL_LINKS_ADJACENT -> R.string.settings_open_external_links_adjacent_title
+            Setting.FULL_WIDTH_MEDIA_CAPTIONS -> R.string.settings_full_width_media_captions_title
             Setting.AUTO_DELETE -> R.string.settings_auto_delete_articles_title
             Setting.CLEAR_ARTICLES -> R.string.settings_clear_all_articles_button
             Setting.CRASH_REPORTING -> R.string.crash_reporting_checkbox_title
@@ -276,6 +295,12 @@ object SettingsRegistry {
             Setting.E_INK_SCROLLBAR -> listOf(R.string.settings_e_ink_scrollbar_subtitle)
             Setting.PAGE_TURN_KEYS -> listOf(R.string.settings_e_ink_page_turn_keys_subtitle)
             Setting.KEEP_SCREEN_ON -> listOf(R.string.settings_e_ink_keep_screen_on_subtitle)
+            Setting.SINGLE_PANE_ARTICLES -> listOf(R.string.settings_single_pane_articles_subtitle)
+            Setting.PIN_FEED_LIST -> listOf(R.string.settings_pin_feed_list_subtitle)
+            Setting.ARTICLE_WIDTH -> listOf(R.string.settings_article_width_auto)
+            Setting.SINGLE_PANE_SETTINGS -> listOf(R.string.settings_single_pane_settings_subtitle)
+            Setting.OPEN_EXTERNAL_LINKS_ADJACENT -> listOf(R.string.settings_open_external_links_adjacent_subtitle)
+            Setting.FULL_WIDTH_MEDIA_CAPTIONS -> listOf(R.string.settings_full_width_media_captions_subtitle)
             Setting.AUTO_DELETE -> listOf(R.string.settings_option_auto_delete_articles_title)
             Setting.FILTERS -> listOf(R.string.filters_supporting_text)
             Setting.UNREAD_BADGES -> listOf(

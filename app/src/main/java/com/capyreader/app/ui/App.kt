@@ -14,8 +14,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
@@ -41,6 +39,7 @@ import com.capyreader.app.ui.accounts.LoginScreen
 import com.capyreader.app.ui.articles.ArticleDetailScreen
 import com.capyreader.app.ui.articles.ArticleScreen
 import com.capyreader.app.ui.articles.LocalArticlePaneExpansion
+import com.capyreader.app.ui.articles.PinnedFeedListCompactWidth
 import com.capyreader.app.ui.articles.detail.CapyPlaceholder
 import com.capyreader.app.ui.articles.media.MediaSceneStrategy
 import com.capyreader.app.ui.articles.media.MediaScreen
@@ -72,165 +71,181 @@ fun App(
         backStack.addAll(target)
     }
 
-    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
-    val directive = remember(windowAdaptiveInfo) {
-        calculatePaneScaffoldDirective(windowAdaptiveInfo)
-    }
-    val mediaSceneStrategy = remember { MediaSceneStrategy() }
-    val paneExpansion = rememberArticlePaneExpansion(directive = directive)
-    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(
-        directive = directive,
-        paneExpansionState = paneExpansion.state,
-        paneExpansionDragHandle = { state ->
-            val interactionSource = remember { MutableInteractionSource() }
-            VerticalDragHandle(
-                modifier = Modifier
-                    .padding(horizontal = HandleEdgeInset)
-                    .paneExpansionDraggable(
-                        state,
-                        LocalMinimumInteractiveComponentSize.current,
-                        interactionSource,
-                    ),
-                interactionSource = interactionSource,
-            )
-        },
-    )
+    val singlePaneArticles by appPreferences.singlePaneArticles.collectChangesWithCurrent()
+    val singlePaneSettings by appPreferences.singlePaneSettings.collectChangesWithCurrent()
+    val fullWidthMediaCaptions by appPreferences.fullWidthMediaCaptions.collectChangesWithCurrent()
+    val pinFeedList by appPreferences.pinFeedList.collectChangesWithCurrent()
 
-    // Window-level drawer: hosting it above NavDisplay lets its scrim cover both panes (the list
-    // entry publishes the content + drives open/close through LocalAppDrawer).
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    var drawerContent by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
-    val drawerController = remember(drawerState) {
-        AppDrawerController(state = drawerState, setContent = { drawerContent = it })
-    }
-    // Closes from this scope since a close launched by the list entry is cancelled when the
-    // entry leaves composition, which would strand an empty drawer open.
-    val hasDrawerContent = drawerContent != null
-    LaunchedEffect(hasDrawerContent) {
-        if (!hasDrawerContent && !drawerState.isClosed) {
-            drawerState.close()
+    CompositionLocalProvider(
+        LocalSinglePaneArticles provides singlePaneArticles,
+        LocalSinglePaneSettings provides singlePaneSettings,
+        LocalFullWidthMediaCaptions provides fullWidthMediaCaptions,
+    ) {
+        val directive = calculateAppPaneScaffoldDirective(forceSinglePane = singlePaneArticles)
+        val pinnedFeedListWidth = if (pinFeedList && !singlePaneArticles && canPinFeedList()) {
+            PinnedFeedListCompactWidth
+        } else {
+            0.dp
         }
-    }
+        val mediaSceneStrategy = remember { MediaSceneStrategy() }
+        val paneExpansion = rememberArticlePaneExpansion(
+            directive = directive,
+            pinnedFeedListWidth = pinnedFeedListWidth,
+        )
+        val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>(
+            directive = directive,
+            paneExpansionState = paneExpansion.state,
+            paneExpansionDragHandle = { state ->
+                val interactionSource = remember { MutableInteractionSource() }
+                VerticalDragHandle(
+                    modifier = Modifier
+                        .padding(horizontal = HandleEdgeInset)
+                        .paneExpansionDraggable(
+                            state,
+                            LocalMinimumInteractiveComponentSize.current,
+                            interactionSource,
+                        ),
+                    interactionSource = interactionSource,
+                )
+            },
+        )
 
-    CapyTheme(appPreferences) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
-        ) {
-          ModalNavigationDrawer(
-              drawerState = drawerState,
-              gesturesEnabled = drawerState.isOpen,
-              drawerContent = {
-                  ModalDrawerSheet { drawerContent?.invoke() }
-              },
-          ) {
-          CompositionLocalProvider(
-              LocalArticlePaneExpansion provides paneExpansion,
-              LocalAppDrawer provides drawerController,
-          ) {
-            NavDisplay(
-                backStack = backStack,
-                onBack = { backStack.pop() },
-                // Scope a ViewModelStore per NavEntry so each route instance gets its own
-                // ViewModel (Login per source, ArticleDetail per article id).
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-                sceneStrategies = listOf(mediaSceneStrategy, listDetailStrategy),
-                entryProvider = entryProvider {
-                    entry<Route.AddAccount> {
-                        AddAccountScreen(
-                            onAddSuccess = { backStack.resetToArticles(appPreferences) },
-                            onNavigateToLogin = { source -> backStack.add(Route.Login(source)) }
-                        )
-                    }
-                    entry<Route.Login> { key ->
-                        LoginScreen(
-                            viewModel = koinViewModel { parametersOf(key.source) },
-                            onNavigateBack = { backStack.pop(key) },
-                            onSuccess = { backStack.resetToArticles(appPreferences) },
-                        )
-                    }
-                    entry<Route.Settings> { key ->
-                        SettingsScreen(
-                            onRemoveAccount = {
-                                backStack.resetTo(Route.AddAccount)
-                                unloadAccountModules()
-                            },
-                            onNavigateBack = { backStack.pop(key) }
-                        )
-                    }
-                    entry<Route.ArticleList>(
-                        metadata = ListDetailSceneStrategy.listPane(
-                            detailPlaceholder = {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CapyPlaceholder()
+        // Window-level drawer: hosting it above NavDisplay lets its scrim cover both panes (the list
+        // entry publishes the content + drives open/close through LocalAppDrawer).
+        val drawerState = rememberDrawerState(DrawerValue.Closed)
+        var drawerContent by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+        val drawerController = remember(drawerState) {
+            AppDrawerController(state = drawerState, setContent = { drawerContent = it })
+        }
+        // Closes from this scope since a close launched by the list entry is cancelled when the
+        // entry leaves composition, which would strand an empty drawer open.
+        val hasDrawerContent = drawerContent != null
+        LaunchedEffect(hasDrawerContent) {
+            if (!hasDrawerContent && !drawerState.isClosed) {
+                drawerState.close()
+            }
+        }
+
+        CapyTheme(appPreferences) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+              ModalNavigationDrawer(
+                  drawerState = drawerState,
+                  gesturesEnabled = drawerState.isOpen,
+                  drawerContent = {
+                      ModalDrawerSheet { drawerContent?.invoke() }
+                  },
+              ) {
+              CompositionLocalProvider(
+                  LocalArticlePaneExpansion provides paneExpansion,
+                  LocalAppDrawer provides drawerController,
+              ) {
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = { backStack.pop() },
+                    // Scope a ViewModelStore per NavEntry so each route instance gets its own
+                    // ViewModel (Login per source, ArticleDetail per article id).
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                    ),
+                    sceneStrategies = listOf(mediaSceneStrategy, listDetailStrategy),
+                    entryProvider = entryProvider {
+                        entry<Route.AddAccount> {
+                            AddAccountScreen(
+                                onAddSuccess = { backStack.resetToArticles(appPreferences) },
+                                onNavigateToLogin = { source -> backStack.add(Route.Login(source)) }
+                            )
+                        }
+                        entry<Route.Login> { key ->
+                            LoginScreen(
+                                viewModel = koinViewModel { parametersOf(key.source) },
+                                onNavigateBack = { backStack.pop(key) },
+                                onSuccess = { backStack.resetToArticles(appPreferences) },
+                            )
+                        }
+                        entry<Route.Settings> { key ->
+                            SettingsScreen(
+                                onRemoveAccount = {
+                                    backStack.resetTo(Route.AddAccount)
+                                    unloadAccountModules()
+                                },
+                                onNavigateBack = { backStack.pop(key) }
+                            )
+                        }
+                        entry<Route.ArticleList>(
+                            metadata = ListDetailSceneStrategy.listPane(
+                                detailPlaceholder = {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CapyPlaceholder()
+                                    }
                                 }
-                            }
-                        )
-                    ) {
-                        ArticleScreen(
-                            onSelectArticle = { id, searchQuery ->
-                                backStack.openArticle(id, searchQuery)
-                            },
-                            onNavigateToSettings = { backStack.add(Route.Settings) },
-                            onCloseArticle = { backStack.closeArticle() },
-                            selectedArticleID = (backStack.lastOrNull() as? Route.ArticleDetail)?.articleID,
-                        )
+                            )
+                        ) {
+                            ArticleScreen(
+                                onSelectArticle = { id, searchQuery ->
+                                    backStack.openArticle(id, searchQuery)
+                                },
+                                onNavigateToSettings = { backStack.add(Route.Settings) },
+                                onCloseArticle = { backStack.closeArticle() },
+                                selectedArticleID = (backStack.lastOrNull() as? Route.ArticleDetail)?.articleID,
+                            )
+                        }
+                        entry<Route.ArticleDetail>(
+                            // Stable contentKey: next/previous swaps the article id without remounting
+                            // the reader, so the chrome persists and content transitions animate.
+                            clazzContentKey = { ARTICLE_DETAIL_CONTENT_KEY },
+                            // On phone (single pane) the list <-> detail navigation is a scene change;
+                            // animate it with the shared-axis-X motion the pane scaffold used originally
+                            // instead of the default cross-fade. On tablet both panes share one scene,
+                            // so this never fires there.
+                            metadata = ListDetailSceneStrategy.detailPane() +
+                                NavDisplay.transitionSpec {
+                                    sharedAxisXEnter(forward = true) togetherWith
+                                        sharedAxisXExit(forward = true)
+                                } +
+                                NavDisplay.popTransitionSpec {
+                                    sharedAxisXEnter(forward = false) togetherWith
+                                        sharedAxisXExit(forward = false)
+                                } +
+                                NavDisplay.predictivePopTransitionSpec {
+                                    sharedAxisXEnter(forward = false) togetherWith
+                                        sharedAxisXExit(forward = false)
+                                },
+                        ) { key ->
+                            ArticleDetailScreen(
+                                articleID = key.articleID,
+                                searchQuery = key.searchQuery,
+                                onBackPressed = { backStack.popIf { it is Route.ArticleDetail } },
+                                onSelectArticle = { id -> backStack.openArticle(id, key.searchQuery) },
+                                onSelectMedia = { media -> backStack.add(Route.MediaViewer(media)) },
+                                onFullscreenVideo = { uri -> backStack.add(Route.VideoViewer(uri)) },
+                            )
+                        }
+                        entry<Route.MediaViewer>(
+                            metadata = MediaSceneStrategy.overlay(),
+                        ) { key ->
+                            MediaScreen(
+                                media = key.media,
+                                onDismiss = { backStack.pop(key) },
+                            )
+                        }
+                        entry<Route.VideoViewer> { key ->
+                            VideoScreen(
+                                uri = key.uri,
+                                onDismiss = { backStack.pop(key) },
+                            )
+                        }
                     }
-                    entry<Route.ArticleDetail>(
-                        // Stable contentKey: next/previous swaps the article id without remounting
-                        // the reader, so the chrome persists and content transitions animate.
-                        clazzContentKey = { ARTICLE_DETAIL_CONTENT_KEY },
-                        // On phone (single pane) the list <-> detail navigation is a scene change;
-                        // animate it with the shared-axis-X motion the pane scaffold used originally
-                        // instead of the default cross-fade. On tablet both panes share one scene,
-                        // so this never fires there.
-                        metadata = ListDetailSceneStrategy.detailPane() +
-                            NavDisplay.transitionSpec {
-                                sharedAxisXEnter(forward = true) togetherWith
-                                    sharedAxisXExit(forward = true)
-                            } +
-                            NavDisplay.popTransitionSpec {
-                                sharedAxisXEnter(forward = false) togetherWith
-                                    sharedAxisXExit(forward = false)
-                            } +
-                            NavDisplay.predictivePopTransitionSpec {
-                                sharedAxisXEnter(forward = false) togetherWith
-                                    sharedAxisXExit(forward = false)
-                            },
-                    ) { key ->
-                        ArticleDetailScreen(
-                            articleID = key.articleID,
-                            searchQuery = key.searchQuery,
-                            onBackPressed = { backStack.popIf { it is Route.ArticleDetail } },
-                            onSelectArticle = { id -> backStack.openArticle(id, key.searchQuery) },
-                            onSelectMedia = { media -> backStack.add(Route.MediaViewer(media)) },
-                            onFullscreenVideo = { uri -> backStack.add(Route.VideoViewer(uri)) },
-                        )
-                    }
-                    entry<Route.MediaViewer>(
-                        metadata = MediaSceneStrategy.overlay(),
-                    ) { key ->
-                        MediaScreen(
-                            media = key.media,
-                            onDismiss = { backStack.pop(key) },
-                        )
-                    }
-                    entry<Route.VideoViewer> { key ->
-                        VideoScreen(
-                            uri = key.uri,
-                            onDismiss = { backStack.pop(key) },
-                        )
-                    }
-                }
-            )
-          }
-          }
+                )
+              }
+              }
+            }
         }
     }
 }

@@ -43,6 +43,7 @@ import com.capyreader.app.preferences.BackAction
 import com.capyreader.app.preferences.BadgeStyle
 import com.capyreader.app.preferences.RowSwipeOption
 import com.capyreader.app.ui.articles.ArticleListFontScale
+import com.capyreader.app.ui.articles.ArticleReadToggleButton
 import com.capyreader.app.ui.articles.ArticleRowOptions
 import com.capyreader.app.ui.articles.FaviconBadge
 import com.capyreader.app.ui.articles.MarkReadPosition
@@ -70,6 +71,7 @@ fun ArticleListPreviewRow(viewModel: DisplaySettingsViewModel = koinViewModel())
             imagePreview = viewModel.imagePreview,
             fontScale = viewModel.fontScale,
             shortenTitles = viewModel.shortenTitles,
+            showReadToggle = viewModel.showReadToggle,
             dim = false,
         )
     )
@@ -147,6 +149,17 @@ fun ShortenTitlesRow(viewModel: DisplaySettingsViewModel = koinViewModel()) {
             onCheckedChange = viewModel::updateShortenTitles,
             checked = viewModel.shortenTitles,
             title = stringResource(R.string.settings_article_list_shorten_titles)
+        )
+    }
+}
+
+@Composable
+fun ShowReadToggleRow(viewModel: DisplaySettingsViewModel = koinViewModel()) {
+    RowItem {
+        TextSwitch(
+            onCheckedChange = viewModel::updateShowReadToggle,
+            checked = viewModel.showReadToggle,
+            title = stringResource(R.string.settings_article_list_read_toggle)
         )
     }
 }
@@ -352,6 +365,16 @@ private fun PreviewArticleRow(rowOptions: ArticleRowOptions) {
             },
             trailingContent = if (rowOptions.imagePreview.showInline()) {
                 { PreviewImage(imagePreview = rowOptions.imagePreview) }
+            } else {
+                null
+            },
+            endAction = if (rowOptions.showReadToggle) {
+                {
+                    ArticleReadToggleButton(
+                        read = false,
+                        onToggle = {},
+                    )
+                }
             } else {
                 null
             },

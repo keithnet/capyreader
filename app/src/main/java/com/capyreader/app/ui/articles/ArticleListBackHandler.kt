@@ -20,6 +20,7 @@ fun ArticleListBackHandler(
     toggleDrawer: () -> Unit,
     enabled: Boolean,
     isDrawerOpen: Boolean,
+    isDrawerPinned: Boolean = false,
 ) {
     val backAction by appPreferences.articleListOptions.backAction.asState()
 
@@ -27,11 +28,11 @@ fun ArticleListBackHandler(
         return
     }
 
-    BackHandler(backAction == BackAction.OPEN_DRAWER) {
+    BackHandler(backAction == BackAction.OPEN_DRAWER && !isDrawerPinned) {
         toggleDrawer()
     }
 
-    BackHandler(backAction != BackAction.OPEN_DRAWER && isDrawerOpen) {
+    BackHandler(backAction != BackAction.OPEN_DRAWER && isDrawerOpen && !isDrawerPinned) {
         closeDrawer()
     }
 

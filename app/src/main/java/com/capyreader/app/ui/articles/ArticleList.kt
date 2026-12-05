@@ -36,7 +36,7 @@ import androidx.paging.compose.itemKey
 import com.capyreader.app.R
 import com.capyreader.app.common.asState
 import com.capyreader.app.preferences.AppPreferences
-import com.capyreader.app.ui.isSinglePane
+import com.capyreader.app.ui.isArticleSinglePane
 import com.jocmp.capy.Article
 import com.jocmp.capy.MarkRead
 import kotlinx.coroutines.delay
@@ -135,7 +135,7 @@ fun ScrollToSelectedArticleEffect(
     articles: LazyPagingItems<Article>,
     listState: LazyListState,
 ) {
-    val isSinglePane = isSinglePane()
+    val isSinglePane = isArticleSinglePane()
 
     LaunchedEffect(selectedArticleKey, isSinglePane, articles.itemCount) {
         if (isSinglePane) return@LaunchedEffect
@@ -187,6 +187,7 @@ fun rememberArticleOptions(appPreferences: AppPreferences = koinInject()): Artic
     val imagePreview by options.imagePreview.asState()
     val fontScale by options.fontScale.asState()
     val shortenTitles by options.shortenTitles.asState()
+    val showReadToggle by options.showReadToggle.asState()
     val accentColors by appPreferences.accentColors.asState()
 
     return ArticleRowOptions(
@@ -196,6 +197,7 @@ fun rememberArticleOptions(appPreferences: AppPreferences = koinInject()): Artic
         imagePreview = imagePreview,
         fontScale = fontScale,
         shortenTitles = shortenTitles,
+        showReadToggle = showReadToggle,
         accentColors = accentColors,
     )
 }

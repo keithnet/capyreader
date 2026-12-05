@@ -18,7 +18,8 @@ val LocalLinkOpener = compositionLocalOf { LinkOpener() }
 @Composable
 fun provideLinkOpener(context: Context, appPreferences: AppPreferences = koinInject()): LinkOpener {
     val openInternally by appPreferences.openLinksInternally.collectChangesWithDefault()
-    val openExternalAdjacent = !isSinglePane()
+    val openExternalLinksAdjacent by appPreferences.openExternalLinksAdjacent.collectChangesWithDefault()
+    val openExternalAdjacent = openExternalLinksAdjacent && !isSinglePane()
 
     return remember(openInternally, openExternalAdjacent) {
         LinkOpener { url ->

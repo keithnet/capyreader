@@ -178,6 +178,7 @@
     <string name="settings_article_list_feed_icons">Feed Icons</string>
     <string name="settings_article_list_summary">Summary</string>
     <string name="settings_article_list_shorten_titles">Shorten titles</string>
+    <string name="settings_article_list_read_toggle">Read toggle button</string>
     <string name="settings_section_version">Version</string>
     <string name="settings_option_copy_version">Copy version</string>
     <string name="settings_option_full_content_title">Sticky Full Content</string>
@@ -289,6 +290,18 @@
     <string name="settings_enable_high_contrast_dark_theme">Enable high contrast dark theme</string>
     <string name="settings_section_mark_all_as_read">Mark All As Read</string>
     <string name="settings_section_layout">Layout</string>
+    <string name="settings_single_pane_articles_title">Single-pane articles</string>
+    <string name="settings_single_pane_articles_subtitle">Open articles full screen instead of side-by-side with the list</string>
+    <string name="settings_pin_feed_list_title">Pin feed list</string>
+    <string name="settings_pin_feed_list_subtitle">Keep the feed list visible while browsing articles on wide screens</string>
+    <string name="settings_article_width_title">Article width</string>
+    <string name="settings_article_width_auto">Auto</string>
+    <string name="settings_single_pane_settings_title">Single-pane settings</string>
+    <string name="settings_single_pane_settings_subtitle">Show settings categories and panels on separate screens</string>
+    <string name="settings_open_external_links_adjacent_title">Open external links side-by-side</string>
+    <string name="settings_open_external_links_adjacent_subtitle">Launch external browser in split-screen on tablets</string>
+    <string name="settings_full_width_media_captions_title">Full-width media captions</string>
+    <string name="settings_full_width_media_captions_subtitle">Left-align image captions across the full width</string>
     <string name="settings_section_content">Content</string>
     <string name="settings_section_e_ink">E Ink</string>
     <string name="settings_reduce_motion_title">Reduce animations</string>
@@ -330,6 +343,8 @@
     <string name="media_share">Share</string>
     <string name="feed_nav_drawer_refresh_all">Refresh all</string>
     <string name="feed_nav_drawer_open">Open navigation drawer</string>
+    <string name="feed_nav_drawer_pin">Pin feed list</string>
+    <string name="feed_nav_drawer_unpin">Unpin feed list</string>
     <string name="filters_title">Filters</string>
     <string name="filters_supporting_text">Remove articles with title or content keyword matches</string>
     <string name="filters_remove_keyword">Remove keyword</string>

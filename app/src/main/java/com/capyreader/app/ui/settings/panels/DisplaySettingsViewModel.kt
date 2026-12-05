@@ -41,6 +41,8 @@ class DisplaySettingsViewModel(
 
     private val _shortenTitles = mutableStateOf(appPreferences.articleListOptions.shortenTitles.get())
 
+    private val _showReadToggle = mutableStateOf(appPreferences.articleListOptions.showReadToggle.get())
+
     var fontScale by mutableStateOf(appPreferences.articleListOptions.fontScale.get())
         private set
 
@@ -62,9 +64,24 @@ class DisplaySettingsViewModel(
     val shortenTitles: Boolean
         get() = _shortenTitles.value
 
+    val showReadToggle: Boolean
+        get() = _showReadToggle.value
+
     val pinArticleBars = appPreferences.readerOptions.pinToolbars
 
     val renderMath = appPreferences.readerOptions.renderMath
+
+    val singlePaneArticles = appPreferences.singlePaneArticles
+
+    val singlePaneSettings = appPreferences.singlePaneSettings
+
+    val openExternalLinksAdjacent = appPreferences.openExternalLinksAdjacent
+
+    val fullWidthMediaCaptions = appPreferences.fullWidthMediaCaptions
+
+    val pinFeedList = appPreferences.pinFeedList
+
+    val articleWidthPercent = appPreferences.readerOptions.articleWidthPercent
 
     var imageVisibility by mutableStateOf(appPreferences.readerOptions.imageVisibility.get())
         private set
@@ -82,6 +99,30 @@ class DisplaySettingsViewModel(
     fun updateAccentColors(enable: Boolean) {
         appPreferences.accentColors.set(enable)
         this.accentColors = enable
+    }
+
+    fun updateSinglePaneArticles(enabled: Boolean) {
+        appPreferences.singlePaneArticles.set(enabled)
+    }
+
+    fun updateSinglePaneSettings(enabled: Boolean) {
+        appPreferences.singlePaneSettings.set(enabled)
+    }
+
+    fun updateOpenExternalLinksAdjacent(enabled: Boolean) {
+        appPreferences.openExternalLinksAdjacent.set(enabled)
+    }
+
+    fun updateFullWidthMediaCaptions(enabled: Boolean) {
+        appPreferences.fullWidthMediaCaptions.set(enabled)
+    }
+
+    fun updatePinFeedList(enabled: Boolean) {
+        appPreferences.pinFeedList.set(enabled)
+    }
+
+    fun updateArticleWidthPercent(percent: Int) {
+        appPreferences.readerOptions.articleWidthPercent.set(percent)
     }
 
     fun updateRenderMath(enabled: Boolean) {
@@ -132,6 +173,12 @@ class DisplaySettingsViewModel(
         appPreferences.articleListOptions.shortenTitles.set(shortenTitles)
 
         _shortenTitles.value = shortenTitles
+    }
+
+    fun updateShowReadToggle(show: Boolean) {
+        appPreferences.articleListOptions.showReadToggle.set(show)
+
+        _showReadToggle.value = show
     }
 
     fun updateBadgeStyle(style: BadgeStyle) {

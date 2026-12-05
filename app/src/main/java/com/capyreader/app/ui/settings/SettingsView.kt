@@ -23,8 +23,10 @@ import com.capyreader.app.BuildConfig
 import com.capyreader.app.setupCommonModules
 import com.capyreader.app.ui.CrashReporting
 import com.capyreader.app.ui.LocalLinkOpener
+import com.capyreader.app.ui.LocalSinglePaneSettings
 import com.capyreader.app.ui.articles.detail.CapyPlaceholder
-import com.capyreader.app.ui.isSinglePane
+import com.capyreader.app.ui.calculateAppPaneScaffoldDirective
+import com.capyreader.app.ui.isSettingsSinglePane
 import com.capyreader.app.ui.provideLinkOpener
 import com.capyreader.app.ui.settings.panels.AboutSettingsPanel
 import com.capyreader.app.ui.settings.panels.NotificationsSettingsPanel
@@ -48,7 +50,11 @@ fun SettingsView(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val navigator = rememberListDetailPaneScaffoldNavigator<SettingsPanel>()
+    val navigator = rememberListDetailPaneScaffoldNavigator<SettingsPanel>(
+        scaffoldDirective = calculateAppPaneScaffoldDirective(
+            forceSinglePane = LocalSinglePaneSettings.current,
+        ),
+    )
     val currentPanel = navigator.currentDestination?.contentKey
     val feeds by viewModel.feeds.collectAsStateWithLifecycle(emptyList())
 
@@ -98,7 +104,7 @@ fun SettingsView(
             detailPane = {
                 val panel = currentPanel
 
-                if (panel == null && !isSinglePane()) {
+                if (panel == null && !isSettingsSinglePane()) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.fillMaxSize()

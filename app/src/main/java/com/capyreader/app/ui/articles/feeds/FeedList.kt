@@ -12,13 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +71,8 @@ fun FeedList(
     onFeedAdded: (feedID: String) -> Unit,
     onBeforeFeedAdd: () -> Unit = {},
     onNavigateToSettings: () -> Unit,
+    isPinned: Boolean = false,
+    onTogglePin: (() -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
     val buttonState = rememberRefreshButtonState(refreshState)
@@ -85,9 +91,32 @@ fun FeedList(
         ) {
             CapyIcon()
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (onTogglePin != null) 0.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (onTogglePin != null) {
+                    IconButton(onClick = onTogglePin) {
+                        Icon(
+                            imageVector = if (isPinned) {
+                                Icons.Rounded.PushPin
+                            } else {
+                                Icons.Outlined.PushPin
+                            },
+                            contentDescription = stringResource(
+                                if (isPinned) {
+                                    R.string.feed_nav_drawer_unpin
+                                } else {
+                                    R.string.feed_nav_drawer_pin
+                                }
+                            ),
+                            tint = if (isPinned) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                LocalContentColor.current
+                            },
+                        )
+                    }
+                }
                 IconButton(onClick = { onNavigateToSettings() }) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,

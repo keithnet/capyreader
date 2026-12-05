@@ -1,23 +1,28 @@
 package com.capyreader.app.ui.articles
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
+import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDrawerState
@@ -64,6 +69,8 @@ import com.capyreader.app.ui.LocalLinkOpener
 import com.capyreader.app.ui.LocalMarkAllReadButtonPosition
 import com.capyreader.app.ui.LocalTimeFormats
 import com.capyreader.app.ui.LocalUnreadCount
+import com.capyreader.app.ui.canPinFeedList
+import com.capyreader.app.ui.isArticleSinglePane
 import com.capyreader.app.ui.articles.audio.AudioMiniPlayer
 import com.capyreader.app.ui.articles.audio.AudioPlayerController
 import com.capyreader.app.ui.articles.feeds.AngleRefreshState
@@ -160,22 +167,36 @@ fun ArticleScreen(
     val drawerState = appDrawer?.state ?: rememberDrawerState(DrawerValue.Closed)
     val showOnboarding by viewModel.showOnboarding.collectAsState(false)
     val badgeStyle by appPreferences.badgeStyle.collectChangesWithDefault()
+    val pinFeedList by appPreferences.pinFeedList.collectChangesWithCurrent()
+    val canPin = canPinFeedList()
+    val paneExpansion = LocalArticlePaneExpansion.current
+    val singlePane = isArticleSinglePane()
 
     val articleList by viewModel.articleList.collectAsStateWithLifecycle()
     val presentedArticles = rememberPresentedArticles(articleList)
     val articles = presentedArticles.items
     val searchResults = viewModel.searchResults.collectAsLazyPagingItems()
 
-    val onMarkAllRead = { range: MarkRead ->
-        viewModel.markAllRead(
-            onArticlesCleared = {
-                scope.launchUI {
-                    drawerState.open()
-                }
-            },
-            range = range,
-        )
-    }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isFeedListPinned = pinFeedList && canPin && maxWidth >= MinWidthForPinnedFeedList
+        val pinnedFeedListWidth = if (maxWidth >= PinnedFeedListWideThreshold) {
+            PinnedFeedListExpandedWidth
+        } else {
+            PinnedFeedListCompactWidth
+        }
+
+        val onMarkAllRead = { range: MarkRead ->
+            viewModel.markAllRead(
+                onArticlesCleared = {
+                    if (!isFeedListPinned) {
+                        scope.launchUI {
+                            drawerState.open()
+                        }
+                    }
+                },
+                range = range,
+            )
+        }
 
     val search = ArticleSearch(
         query = searchQuery,
@@ -341,30 +362,38 @@ fun ArticleScreen(
 
         fun openNextList(action: suspend () -> Unit) {
             coroutineScope.launchUI {
-                drawerState.close()
+                if (!isFeedListPinned) {
+                    drawerState.close()
+                }
                 openNextStatus(action)
             }
         }
 
         val toggleDrawer = {
-            coroutineScope.launch {
-                if (drawerState.isOpen) {
-                    drawerState.close()
-                } else {
-                    drawerState.open()
+            if (!isFeedListPinned) {
+                coroutineScope.launch {
+                    if (drawerState.isOpen) {
+                        drawerState.close()
+                    } else {
+                        drawerState.open()
+                    }
                 }
             }
         }
 
         fun closeDrawer() {
-            coroutineScope.launchUI {
-                drawerState.close()
+            if (!isFeedListPinned) {
+                coroutineScope.launchUI {
+                    drawerState.close()
+                }
             }
         }
 
         fun openDrawer() {
-            coroutineScope.launchUI {
-                drawerState.open()
+            if (!isFeedListPinned) {
+                coroutineScope.launchUI {
+                    drawerState.open()
+                }
             }
         }
 
@@ -461,13 +490,28 @@ fun ArticleScreen(
             }
         }
 
-        // Publish the drawer pane up to the window-level host. Keyed on the data so the lambda is
-        // recreated (and the drawer recomposes) only when its contents change; the callbacks it
-        // captures are behaviorally stable.
+        val onTogglePin: (() -> Unit)? = if (canPin) {
+            {
+                if (isFeedListPinned) {
+                    appPreferences.pinFeedList.set(false)
+                } else {
+                    appPreferences.pinFeedList.set(true)
+                    if (!singlePane) {
+                        paneExpansion?.expandForPinnedFeedList()
+                    }
+                }
+            }
+        } else {
+            null
+        }
+
+        // Publish the drawer pane up to the window-level host when unpinned, or render it inline
+        // when pinned. Keyed on the data so the lambda is recreated only when its contents change.
         val drawerContent: @Composable () -> Unit = remember(
             folders, feeds, readLaterFeed, savedSearches, filter,
             statusCount, todayCount, refreshAllState,
             badgeStyle, feedActions, folderActions, savedSearchActions,
+            isFeedListPinned, canPin, singlePane, paneExpansion,
         ) {
             {
                 CompositionLocalProvider(
@@ -489,8 +533,10 @@ fun ArticleScreen(
                         onSelectSavedSearch = selectSavedSearch,
                         onNavigateToSettings = {
                             onNavigateToSettings()
-                            coroutineScope.launchUI {
-                                drawerState.close()
+                            if (!isFeedListPinned) {
+                                coroutineScope.launchUI {
+                                    drawerState.close()
+                                }
                             }
                         },
                         onFilterSelect = selectFilter,
@@ -502,26 +548,45 @@ fun ArticleScreen(
                         filter = filter,
                         statusCount = statusCount,
                         todayCount = todayCount,
+                        isPinned = isFeedListPinned,
+                        onTogglePin = onTogglePin,
                     )
                 }
             }
         }
 
-        LaunchedEffect(appDrawer, drawerContent) {
-            appDrawer?.setContent(drawerContent)
+        LaunchedEffect(appDrawer, drawerContent, isFeedListPinned) {
+            appDrawer?.setContent(if (isFeedListPinned) null else drawerContent)
         }
         DisposableEffect(appDrawer) {
             onDispose { appDrawer?.setContent(null) }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (isFeedListPinned) {
+                PermanentDrawerSheet(
+                    modifier = Modifier.width(pinnedFeedListWidth),
+                    drawerContainerColor = DrawerDefaults.modalContainerColor,
+                ) {
+                    drawerContent()
+                }
+                VerticalDivider()
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+            ) {
                 val keyboardManager = LocalSoftwareKeyboardController.current
 
                 CompositionLocalProvider(
                     LocalMarkAllRead provides { markAllRead(MarkRead.All) },
                 ) {
                     Scaffold(
-                        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.listPaneInsets(),
+                        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.listPaneInsets(
+                            isFeedListPinned = isFeedListPinned
+                        ),
                         modifier = Modifier
                             .nestedScroll(scrollBehavior.nestedScrollConnection)
                             .nestedScroll(object : NestedScrollConnection {
@@ -555,6 +620,8 @@ fun ArticleScreen(
                                 savedSearches = savedSearches,
                                 folders = allFolders,
                                 source = viewModel.source,
+                                showDrawerButton = !isFeedListPinned,
+                                isFeedListPinned = isFeedListPinned,
                             )
                         },
                         snackbarHost = {
@@ -639,7 +706,7 @@ fun ArticleScreen(
                     }
                 }
 
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = search.isActive,
                 enter = fadeIn(),
                 exit = fadeOut(),
@@ -679,7 +746,9 @@ fun ArticleScreen(
                     enableMarkReadOnScroll = viewModel.markReadOnScrollEnabled,
                     onMarkAllRead = onMarkAllRead,
                     onSelect = { article -> selectArticle(article) },
+                    isFeedListPinned = isFeedListPinned,
                 )
+            }
             }
         }
 
@@ -740,7 +809,8 @@ fun ArticleScreen(
             onRequestFilter = selectFilter,
             onRequestFolder = selectFolder,
             enabled = selectedArticleID == null && !search.isActive,
-            isDrawerOpen = drawerState.isOpen,
+            isDrawerOpen = !isFeedListPinned && drawerState.isOpen,
+            isDrawerPinned = isFeedListPinned,
             toggleDrawer = {
                 toggleDrawer()
             },
@@ -749,7 +819,11 @@ fun ArticleScreen(
             }
         )
     }
+    }
 }
+
+private val MinWidthForPinnedFeedList = 560.dp
+private val PinnedFeedListWideThreshold = 720.dp
 
 @Composable
 fun rememberArticleActions(viewModel: ArticleScreenViewModel): ArticleActions {

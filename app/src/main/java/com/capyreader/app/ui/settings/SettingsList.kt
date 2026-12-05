@@ -48,7 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.capyreader.app.R
 import com.capyreader.app.ui.components.LocalSnackbarHost
-import com.capyreader.app.ui.isSinglePane
+import com.capyreader.app.ui.isSettingsSinglePane
 import com.capyreader.app.ui.settings.panels.SettingsPanel
 import com.capyreader.app.ui.settings.registry.SettingsEnvironment
 import com.capyreader.app.ui.settings.registry.SettingsRegistry
@@ -241,7 +241,7 @@ private fun PanelItem(
 ) {
     val defaults = ListItemDefaults.colors()
 
-    val containerColor = if (!isSinglePane() && selected) {
+    val containerColor = if (!isSettingsSinglePane() && selected) {
         MaterialTheme.colorScheme.surfaceContainerHigh
     } else {
         MaterialTheme.colorScheme.surface

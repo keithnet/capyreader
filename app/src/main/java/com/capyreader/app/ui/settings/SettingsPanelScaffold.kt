@@ -26,7 +26,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
-import com.capyreader.app.ui.isSinglePane
+import com.capyreader.app.ui.isSettingsSinglePane
 import com.capyreader.app.ui.settings.panels.SettingsPanel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,7 +56,7 @@ fun SettingsPanelScaffold(
                         Text(stringResource(panel.title))
                     },
                     navigationIcon = {
-                        if (isSinglePane()) {
+                        if (isSettingsSinglePane()) {
                             IconButton(
                                 onClick = {
                                     onBack()

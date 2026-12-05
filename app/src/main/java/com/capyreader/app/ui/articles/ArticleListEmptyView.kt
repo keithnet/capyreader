@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.capyreader.app.R
 import com.capyreader.app.ui.fixtures.PreviewKoinApplication
-import com.capyreader.app.ui.isExpanded
+import com.capyreader.app.ui.isArticleSinglePane
 import com.capyreader.app.ui.theme.CapyTheme
 
 @Composable
@@ -34,7 +34,7 @@ fun ArticleListEmptyView() {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (!isExpanded()) {
+            if (isArticleSinglePane()) {
                 Icon(
                     painter = painterResource(id = R.drawable.icon_empty_list),
                     contentDescription = null,

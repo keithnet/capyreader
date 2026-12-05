@@ -61,6 +61,7 @@ import com.capyreader.app.ui.collectChangesWithCurrent
 import com.capyreader.app.ui.components.LoadingView
 import com.capyreader.app.ui.components.Swiper
 import com.capyreader.app.ui.components.rememberSwiperState
+import com.capyreader.app.ui.LocalFullWidthMediaCaptions
 import com.capyreader.app.ui.isSinglePane
 import com.capyreader.app.ui.components.LocalSnackbarHost
 import com.capyreader.app.ui.theme.CapyTheme
@@ -294,9 +295,11 @@ private fun CaptionOverlay(
     caption: String?, 
     imageUrl: String,
 ) {
+    val fullWidth = LocalFullWidthMediaCaptions.current || isSinglePane()
+
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = if (isSinglePane()) {
+        horizontalAlignment = if (fullWidth) {
             Alignment.Start
         } else {
             Alignment.CenterHorizontally
@@ -308,8 +311,11 @@ private fun CaptionOverlay(
     ) {
         if (!caption.isNullOrBlank()) {
             Box(
-                Modifier
-                    .preferredMaxWidth()
+                if (fullWidth) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier.preferredMaxWidth()
+                }
             ) {
                 Text(
                     caption,

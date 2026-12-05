@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.capyreader.app.R
 import com.capyreader.app.common.AudioEnclosure
+import com.capyreader.app.preferences.AppPreferences
 import com.jocmp.capy.Article
 import com.jocmp.mallet.LinearArticle
 
@@ -38,6 +39,7 @@ fun ArticleReaderContent(
     onSelectAudio: (audio: AudioEnclosure) -> Unit,
     onPauseAudio: () -> Unit,
     modifier: Modifier = Modifier,
+    articleWidthPercent: Int = AppPreferences.ARTICLE_WIDTH_AUTO,
     onElementPositioned: (index: Int, coordinates: LayoutCoordinates) -> Unit = { _, _ -> },
 ) {
     val readerStyle = LocalReaderStyle.current
@@ -51,8 +53,13 @@ fun ArticleReaderContent(
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
-                .widthIn(max = MAX_READER_WIDTH)
-                .fillMaxWidth()
+                .then(
+                    if (articleWidthPercent in 50..100) {
+                        Modifier.fillMaxWidth(articleWidthPercent / 100f)
+                    } else {
+                        Modifier.widthIn(max = MAX_READER_WIDTH).fillMaxWidth()
+                    }
+                )
                 .padding(horizontal = 16.dp, vertical = 32.dp),
         ) {
             ArticleHeader(

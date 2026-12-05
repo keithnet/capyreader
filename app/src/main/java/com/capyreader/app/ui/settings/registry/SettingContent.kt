@@ -7,6 +7,7 @@ import com.capyreader.app.ui.settings.panels.AccountServerRow
 import com.capyreader.app.ui.settings.panels.AfterReadAllRow
 import com.capyreader.app.ui.settings.panels.ArticleListFontSizeRow
 import com.capyreader.app.ui.settings.panels.ArticleListPreviewRow
+import com.capyreader.app.ui.settings.panels.ArticleWidthRow
 import com.capyreader.app.ui.settings.panels.AutoDeleteRow
 import com.capyreader.app.ui.settings.panels.BackActionRow
 import com.capyreader.app.ui.settings.panels.ClearArticlesRow
@@ -15,6 +16,7 @@ import com.capyreader.app.ui.settings.panels.CrashLogsRow
 import com.capyreader.app.ui.settings.panels.CrashReportingRow
 import com.capyreader.app.ui.settings.panels.EInkScrollbarRow
 import com.capyreader.app.ui.settings.panels.FiltersRow
+import com.capyreader.app.ui.settings.panels.FullWidthMediaCaptionsRow
 import com.capyreader.app.ui.settings.panels.HorizontalPaginationRow
 import com.capyreader.app.ui.settings.panels.ImagePreviewRow
 import com.capyreader.app.ui.settings.panels.InAppBrowserRow
@@ -27,7 +29,9 @@ import com.capyreader.app.ui.settings.panels.MarkAllReadPositionRow
 import com.capyreader.app.ui.settings.panels.MarkReadOnScrollRow
 import com.capyreader.app.ui.settings.panels.OPMLExportRow
 import com.capyreader.app.ui.settings.panels.OPMLImportRow
+import com.capyreader.app.ui.settings.panels.OpenExternalLinksAdjacentRow
 import com.capyreader.app.ui.settings.panels.PageTurnKeysRow
+import com.capyreader.app.ui.settings.panels.PinFeedListRow
 import com.capyreader.app.ui.settings.panels.PinToolbarsRow
 import com.capyreader.app.ui.settings.panels.RenderMathRow
 import com.capyreader.app.ui.settings.panels.PureBlackRow
@@ -42,7 +46,10 @@ import com.capyreader.app.ui.settings.panels.RemoveAccountRow
 import com.capyreader.app.ui.settings.panels.ShortenTitlesRow
 import com.capyreader.app.ui.settings.panels.ShowFeedIconsRow
 import com.capyreader.app.ui.settings.panels.ShowFeedNameRow
+import com.capyreader.app.ui.settings.panels.ShowReadToggleRow
 import com.capyreader.app.ui.settings.panels.ShowSummaryRow
+import com.capyreader.app.ui.settings.panels.SinglePaneArticlesRow
+import com.capyreader.app.ui.settings.panels.SinglePaneSettingsRow
 import com.capyreader.app.ui.settings.panels.SortOrderSetting
 import com.capyreader.app.ui.settings.panels.StarredExportRow
 import com.capyreader.app.ui.settings.panels.StickyFullContentRow
@@ -74,6 +81,7 @@ fun SettingContent(
         Setting.SHOW_FEED_ICONS -> ShowFeedIconsRow()
         Setting.SHOW_SUMMARY -> ShowSummaryRow()
         Setting.SHORTEN_TITLES -> ShortenTitlesRow()
+        Setting.SHOW_READ_TOGGLE -> ShowReadToggleRow()
         Setting.IMAGE_PREVIEW -> ImagePreviewRow()
         Setting.LIST_SWIPE_START -> ListSwipeStartRow()
         Setting.LIST_SWIPE_END -> ListSwipeEndRow()
@@ -98,6 +106,12 @@ fun SettingContent(
         Setting.THEME -> ThemeRow()
         Setting.PURE_BLACK -> PureBlackRow()
         Setting.ACCENT_COLORS -> AccentColorsRow()
+        Setting.SINGLE_PANE_ARTICLES -> SinglePaneArticlesRow()
+        Setting.PIN_FEED_LIST -> PinFeedListRow()
+        Setting.ARTICLE_WIDTH -> ArticleWidthRow()
+        Setting.SINGLE_PANE_SETTINGS -> SinglePaneSettingsRow()
+        Setting.OPEN_EXTERNAL_LINKS_ADJACENT -> OpenExternalLinksAdjacentRow()
+        Setting.FULL_WIDTH_MEDIA_CAPTIONS -> FullWidthMediaCaptionsRow()
         Setting.REDUCE_MOTION -> ReduceMotionRow()
         Setting.TAP_TO_PAGE -> TapToPageRow()
         Setting.E_INK_SCROLLBAR -> EInkScrollbarRow()

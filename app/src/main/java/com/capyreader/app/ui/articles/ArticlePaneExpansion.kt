@@ -14,12 +14,15 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.capyreader.app.preferences.AppPreferences
-import com.capyreader.app.ui.isSinglePane
+import com.capyreader.app.ui.isArticleSinglePane
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -36,11 +39,17 @@ private val ListFullscreenAnchor = PaneExpansionAnchor.Proportion(1f)
 
 const val DefaultPaneExpansionIndex = 1
 
-private fun articlePaneAnchors(directive: PaneScaffoldDirective): List<PaneExpansionAnchor> = buildList {
+val PinnedFeedListCompactWidth = 280.dp
+val PinnedFeedListExpandedWidth = 300.dp
+
+private fun articlePaneAnchors(
+    directive: PaneScaffoldDirective,
+    pinnedFeedListWidth: Dp = 0.dp,
+): List<PaneExpansionAnchor> = buildList {
     add(PaneExpansionAnchor.Proportion(0f))
     add(
         PaneExpansionAnchor.Offset.fromStart(
-            directive.defaultPanePreferredWidth + directive.horizontalPartitionSpacerSize / 2
+            directive.defaultPanePreferredWidth + pinnedFeedListWidth + directive.horizontalPartitionSpacerSize / 2
         )
     )
     (30..70 step 5).forEach { add(PaneExpansionAnchor.Proportion(it / 100f)) }
@@ -83,15 +92,24 @@ class ArticlePaneExpansion(
             }
         }
     }
+
+    fun expandForPinnedFeedList() {
+        scope.launch {
+            state.animateTo(anchors[DefaultPaneExpansionIndex])
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun rememberArticlePaneExpansion(
     directive: PaneScaffoldDirective,
+    pinnedFeedListWidth: Dp = 0.dp,
     appPreferences: AppPreferences = koinInject(),
 ): ArticlePaneExpansion {
-    val anchors = remember(directive) { articlePaneAnchors(directive) }
+    val anchors = remember(directive, pinnedFeedListWidth) {
+        articlePaneAnchors(directive, pinnedFeedListWidth)
+    }
 
     val savedIndex = appPreferences.paneExpansionAnchor.get()
         .coerceIn(0, anchors.lastIndex)
@@ -100,7 +118,7 @@ fun rememberArticlePaneExpansion(
         anchors = anchors,
         initialAnchoredIndex = savedIndex,
     )
-    val compact = isSinglePane()
+    val compact = isArticleSinglePane()
     val scope = rememberCoroutineScope()
     var lastAnchorIndex by rememberSaveable { mutableIntStateOf(savedIndex) }
     val listFullscreenIndex = anchors.lastIndex
@@ -121,6 +139,23 @@ fun rememberArticlePaneExpansion(
     val isDetailHidden = !compact &&
             paneExpansionState.currentAnchor == ListFullscreenAnchor
 
+    var previousPinnedWidth by remember { mutableStateOf(pinnedFeedListWidth) }
+    LaunchedEffect(pinnedFeedListWidth, compact) {
+        if (pinnedFeedListWidth == previousPinnedWidth) {
+            return@LaunchedEffect
+        }
+        previousPinnedWidth = pinnedFeedListWidth
+
+        if (!compact && !isFullscreen && !isDetailHidden) {
+            val targetIndex = if (pinnedFeedListWidth > 0.dp) {
+                DefaultPaneExpansionIndex
+            } else {
+                lastAnchorIndex.coerceIn(1, listFullscreenIndex)
+            }
+            paneExpansionState.animateTo(anchors[targetIndex])
+        }
+    }
+
     return remember(paneExpansionState, isFullscreen, isDetailHidden, lastAnchorIndex, anchors, scope) {
         ArticlePaneExpansion(
             state = paneExpansionState,
@@ -134,12 +169,15 @@ fun rememberArticlePaneExpansion(
 }
 
 @Composable
-fun WindowInsets.listPaneInsets(): WindowInsets {
+fun WindowInsets.listPaneInsets(isFeedListPinned: Boolean = false): WindowInsets {
     val paneExpansion = LocalArticlePaneExpansion.current
+    val hasEndEdge = isArticleSinglePane() || paneExpansion == null || paneExpansion.isDetailHidden
+    val hasStartEdge = !isFeedListPinned
 
-    if (isSinglePane() || paneExpansion == null || paneExpansion.isDetailHidden) {
-        return this
+    return when {
+        hasStartEdge && hasEndEdge -> this
+        hasStartEdge -> only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
+        hasEndEdge -> only(WindowInsetsSides.End + WindowInsetsSides.Vertical)
+        else -> only(WindowInsetsSides.Vertical)
     }
-
-    return only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
 }

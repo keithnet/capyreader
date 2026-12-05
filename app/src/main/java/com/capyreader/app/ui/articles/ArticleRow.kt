@@ -23,9 +23,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FiberManualRecord
+import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -89,6 +92,7 @@ data class ArticleRowOptions(
     val imagePreview: ImagePreview = ImagePreview.default,
     val fontScale: ArticleListFontScale = ArticleListFontScale.MEDIUM,
     val shortenTitles: Boolean = true,
+    val showReadToggle: Boolean = false,
     val accentColors: Boolean = false,
     val dim: Boolean = true,
 )
@@ -119,6 +123,7 @@ fun ArticleRow(
     val haptics = LocalHapticFeedback.current
     val (isArticleMenuOpen, setArticleMenuOpen) = remember { mutableStateOf(false) }
     val labelsActions = LocalLabelsActions.current
+    val articleActions = LocalArticleActions.current
     val snackbarHost = LocalSnackbarHost.current
     val scope = rememberCoroutineScope()
     val savedForLaterMessage = stringResource(R.string.saved_for_later_success)
@@ -236,10 +241,24 @@ fun ArticleRow(
                 } else {
                     null
                 },
+                endAction = if (options.showReadToggle) {
+                    {
+                        ArticleReadToggleButton(
+                            read = article.read,
+                            onToggle = {
+                                if (article.read) {
+                                    articleActions.markUnread(article.id)
+                                } else {
+                                    articleActions.markRead(article.id)
+                                }
+                            },
+                        )
+                    }
+                } else {
+                    null
+                },
                 colors = colors
             )
-
-            val articleActions = LocalArticleActions.current
 
             ArticleActionMenu(
                 expanded = isArticleMenuOpen,
@@ -268,6 +287,39 @@ fun ArticleRow(
                 }
             )
         }
+    }
+}
+
+@Composable
+fun ArticleReadToggleButton(
+    read: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(
+        onClick = onToggle,
+        modifier = modifier,
+    ) {
+        Icon(
+            imageVector = if (read) {
+                Icons.Outlined.FiberManualRecord
+            } else {
+                Icons.Rounded.FiberManualRecord
+            },
+            contentDescription = stringResource(
+                if (read) {
+                    R.string.article_view_mark_as_unread
+                } else {
+                    R.string.article_view_mark_as_read
+                }
+            ),
+            tint = if (read) {
+                ListItemDefaults.colors().disabledContentColor
+            } else {
+                colorScheme.primary
+            },
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 

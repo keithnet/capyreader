@@ -5,6 +5,8 @@ import com.jocmp.capy.ArticleStatus
 import com.jocmp.capy.articles.SortOrder
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,5 +71,32 @@ class AppPreferencesTest {
             SortOrder.NEWEST_FIRST,
             appPreferences.articleListOptions.getSortOrder(ArticleStatus.STARRED).get()
         )
+    }
+
+    @Test
+    fun `layout preferences default and persist updates`() {
+        assertFalse(appPreferences.singlePaneArticles.get())
+        assertFalse(appPreferences.singlePaneSettings.get())
+        assertTrue(appPreferences.openExternalLinksAdjacent.get())
+        assertFalse(appPreferences.fullWidthMediaCaptions.get())
+        assertFalse(appPreferences.pinFeedList.get())
+        assertFalse(appPreferences.articleListOptions.showReadToggle.get())
+        assertEquals(AppPreferences.ARTICLE_WIDTH_AUTO, appPreferences.readerOptions.articleWidthPercent.get())
+
+        appPreferences.singlePaneArticles.set(true)
+        appPreferences.singlePaneSettings.set(true)
+        appPreferences.openExternalLinksAdjacent.set(false)
+        appPreferences.fullWidthMediaCaptions.set(true)
+        appPreferences.pinFeedList.set(true)
+        appPreferences.articleListOptions.showReadToggle.set(true)
+        appPreferences.readerOptions.articleWidthPercent.set(80)
+
+        assertTrue(appPreferences.singlePaneArticles.get())
+        assertTrue(appPreferences.singlePaneSettings.get())
+        assertFalse(appPreferences.openExternalLinksAdjacent.get())
+        assertTrue(appPreferences.fullWidthMediaCaptions.get())
+        assertTrue(appPreferences.pinFeedList.get())
+        assertTrue(appPreferences.articleListOptions.showReadToggle.get())
+        assertEquals(80, appPreferences.readerOptions.articleWidthPercent.get())
     }
 }

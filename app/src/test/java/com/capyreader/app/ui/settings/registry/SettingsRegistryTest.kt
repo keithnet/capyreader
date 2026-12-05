@@ -108,6 +108,38 @@ class SettingsRegistryTest {
         assertFalse(settings.contains(Setting.FILTERS))
     }
 
+    @Test
+    fun `search finds layout settings in display panel`() {
+        val queries = listOf(
+            "single-pane articles" to Setting.SINGLE_PANE_ARTICLES,
+            "pin feed" to Setting.PIN_FEED_LIST,
+            "article width" to Setting.ARTICLE_WIDTH,
+            "single-pane settings" to Setting.SINGLE_PANE_SETTINGS,
+            "external links side-by-side" to Setting.OPEN_EXTERNAL_LINKS_ADJACENT,
+            "media captions" to Setting.FULL_WIDTH_MEDIA_CAPTIONS,
+        )
+
+        queries.forEach { (query, expected) ->
+            val results = SettingsRegistry.search(query, local, resolve)
+                .filter { it.setting != null }
+                .map { it.setting to it.path.joinToString(" > ") }
+
+            assertEquals(
+                listOf(expected to "Display & Appearance > Layout"),
+                results,
+            )
+        }
+
+        val readToggleResults = SettingsRegistry.search("read toggle", local, resolve)
+            .filter { it.setting != null }
+            .map { it.setting to it.path.joinToString(" > ") }
+
+        assertEquals(
+            listOf(Setting.SHOW_READ_TOGGLE to "Article List > Layout"),
+            readToggleResults,
+        )
+    }
+
     private fun accountSettings(environment: SettingsEnvironment) =
         SettingsRegistry.sections(SettingsPanel.Account, environment).flatMap { it.settings }
 

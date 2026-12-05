@@ -210,6 +210,7 @@ fun ArticleReader(
 
     val showImages = rememberImageVisibility()
     val readerStyle = rememberReaderStyle(showImages = showImages)
+    val articleWidthPercent by appPreferences.readerOptions.articleWidthPercent.collectChangesWithCurrent()
 
     CompositionLocalProvider(
         LocalReaderStyle provides readerStyle,
@@ -235,6 +236,7 @@ fun ArticleReader(
                 isAudioBuffering = isAudioBuffering,
                 onSelectAudio = onSelectAudio,
                 onPauseAudio = onPauseAudio,
+                articleWidthPercent = articleWidthPercent,
                 onElementPositioned = { index, coordinates -> anchors.register(index, coordinates) },
             )
         }

@@ -2,14 +2,14 @@ package com.capyreader.app.ui.articles
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import com.capyreader.app.ui.isExpanded
+import com.capyreader.app.ui.isArticleSinglePane
 
 @Composable
 fun LayoutNavigationEffect(
     enabled: Boolean,
     onChange: suspend () -> Unit,
 ) {
-    val expanded = isExpanded()
+    val expanded = !isArticleSinglePane()
 
     LaunchedEffect(expanded) {
         if (enabled) {

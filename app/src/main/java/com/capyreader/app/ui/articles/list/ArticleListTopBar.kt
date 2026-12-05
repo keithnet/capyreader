@@ -37,12 +37,14 @@ fun ArticleListTopBar(
     savedSearches: List<SavedSearch>,
     folders: List<Folder>,
     source: Source,
+    showDrawerButton: Boolean = true,
+    isFeedListPinned: Boolean = false,
 ) {
     // Search runs in its own full-surface overlay (see SearchView), so the list top bar only needs
     // to launch it; the active-search field/back-arrow used to live here.
     TopAppBar(
         scrollBehavior = scrollBehavior,
-        windowInsets = TopAppBarDefaults.windowInsets.listPaneInsets(),
+        windowInsets = TopAppBarDefaults.windowInsets.listPaneInsets(isFeedListPinned = isFeedListPinned),
         title = {
             FilterAppBarTitle(
                 filter = filter,
@@ -53,13 +55,15 @@ fun ArticleListTopBar(
             )
         },
         navigationIcon = {
-            IconButton(
-                onClick = onNavigateToDrawer
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Menu,
-                    contentDescription = stringResource(R.string.feed_nav_drawer_open)
-                )
+            if (showDrawerButton) {
+                IconButton(
+                    onClick = onNavigateToDrawer
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Menu,
+                        contentDescription = stringResource(R.string.feed_nav_drawer_open)
+                    )
+                }
             }
         },
         actions = {

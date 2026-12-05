@@ -1,6 +1,7 @@
 package com.capyreader.app.ui.articles.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -28,6 +30,7 @@ fun ArticleListItem(
     supportingContent: @Composable() (() -> Unit)? = null,
     leadingContent: @Composable() (() -> Unit)? = null,
     trailingContent: @Composable() (() -> Unit)? = null,
+    endAction: @Composable() (() -> Unit)? = null,
     colors: ListItemColors = ListItemDefaults.colors()
 ) {
     Surface(
@@ -41,55 +44,65 @@ fun ArticleListItem(
             0.dp
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    top = TopPadding,
-                    start = VerticalPadding,
-                    end = VerticalSpacing + 4.dp,
-                    bottom = BottomPadding,
-                )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            overlineContent?.let {
-                Row(Modifier.padding(start = overlineStartPadding)) {
-                    ProvideTextStyleFromToken(
-                        colors.overlineContentColor,
-                        typography.labelSmall,
-                        it,
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(
+                        top = TopPadding,
+                        start = VerticalPadding,
+                        end = if (endAction != null) 4.dp else VerticalSpacing + 4.dp,
+                        bottom = BottomPadding,
                     )
-                }
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(VerticalSpacing)
             ) {
-                leadingContent?.let {
-                    Column(Modifier.size(leadingSize)) { it() }
-                }
-                Column(Modifier.weight(1f)) {
-                    ProvideTextStyleFromToken(
-                        colors.contentColor,
-                        typography.bodyLarge,
-                    ) {
-                        headlineContent()
-                    }
-
-                    supportingContent?.let {
+                overlineContent?.let {
+                    Row(Modifier.padding(start = overlineStartPadding)) {
                         ProvideTextStyleFromToken(
-                            colors.supportingContentColor,
-                            typography.bodyMedium,
-                            it,
-                        )
-                    }
-                }
-                trailingContent?.let {
-                    Column {
-                        ProvideTextStyleFromToken(
-                            colors.trailingContentColor,
+                            colors.overlineContentColor,
                             typography.labelSmall,
                             it,
                         )
                     }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(VerticalSpacing)
+                ) {
+                    leadingContent?.let {
+                        Column(Modifier.size(leadingSize)) { it() }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        ProvideTextStyleFromToken(
+                            colors.contentColor,
+                            typography.bodyLarge,
+                        ) {
+                            headlineContent()
+                        }
+
+                        supportingContent?.let {
+                            ProvideTextStyleFromToken(
+                                colors.supportingContentColor,
+                                typography.bodyMedium,
+                                it,
+                            )
+                        }
+                    }
+                    trailingContent?.let {
+                        Column {
+                            ProvideTextStyleFromToken(
+                                colors.trailingContentColor,
+                                typography.labelSmall,
+                                it,
+                            )
+                        }
+                    }
+                }
+            }
+            endAction?.let {
+                Box(Modifier.padding(end = 4.dp)) {
+                    it()
                 }
             }
         }

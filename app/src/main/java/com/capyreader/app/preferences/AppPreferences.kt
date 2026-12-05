@@ -85,6 +85,21 @@ class AppPreferences(context: Context) {
     val paneExpansionAnchor: Preference<Int>
         get() = preferenceStore.getInt("pane_expansion_anchor", DefaultPaneExpansionIndex)
 
+    val singlePaneArticles: Preference<Boolean>
+        get() = preferenceStore.getBoolean("single_pane_articles", false)
+
+    val singlePaneSettings: Preference<Boolean>
+        get() = preferenceStore.getBoolean("single_pane_settings", false)
+
+    val openExternalLinksAdjacent: Preference<Boolean>
+        get() = preferenceStore.getBoolean("open_external_links_adjacent", true)
+
+    val fullWidthMediaCaptions: Preference<Boolean>
+        get() = preferenceStore.getBoolean("full_width_media_captions", false)
+
+    val pinFeedList: Preference<Boolean>
+        get() = preferenceStore.getBoolean("pin_feed_list", false)
+
     fun pinFeedGroup(type: FeedGroup): Preference<Boolean> {
         return preferenceStore.getBoolean("feed_group_${type.toString().lowercase()}", true)
     }
@@ -153,6 +168,14 @@ class AppPreferences(context: Context) {
 
         val titleFollowsBodyFont: Preference<Boolean>
             get() = preferenceStore.getBoolean("article_title_follows_body_font", false)
+
+        val articleWidthPercent: Preference<Int>
+            get() = preferenceStore.getInt("article_width_percent", ARTICLE_WIDTH_AUTO)
+    }
+
+    companion object {
+        const val ARTICLE_WIDTH_AUTO = 0
+        val ArticleWidthOptions = listOf(ARTICLE_WIDTH_AUTO) + (50..100 step 5).toList()
     }
 
     class ArticleListOptions(private val preferenceStore: PreferenceStore) {
@@ -190,6 +213,9 @@ class AppPreferences(context: Context) {
 
         val shortenTitles: Preference<Boolean>
             get() = preferenceStore.getBoolean("article_display_shorten_titles", true)
+
+        val showReadToggle: Preference<Boolean>
+            get() = preferenceStore.getBoolean("article_display_show_read_toggle", false)
 
         val fontScale: Preference<ArticleListFontScale>
             get() = preferenceStore.getEnum(
