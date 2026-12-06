@@ -49,6 +49,7 @@ import com.capyreader.app.ui.collectChangesWithDefault
 import com.capyreader.app.ui.components.pullrefresh.SwipeRefresh
 import com.capyreader.app.ui.components.LocalSnackbarHost
 import com.jocmp.capy.Article
+import com.jocmp.capy.SavedSearch
 import com.jocmp.mallet.LinearArticle
 import org.koin.compose.koinInject
 
@@ -74,6 +75,8 @@ fun ArticleView(
     isAudioBuffering: Boolean = false,
     isFullscreen: Boolean = false,
     onToggleFullscreen: () -> Unit = {},
+    tags: List<SavedSearch> = emptyList(),
+    onSelectTag: (savedSearchID: String) -> Unit = {},
     appPreferences: AppPreferences = koinInject()
 ) {
     val enableHorizontalPager by appPreferences.readerOptions.enableHorizontaPagination.collectChangesWithDefault()
@@ -204,6 +207,8 @@ fun ArticleView(
                                 currentAudioUrl = currentAudioUrl,
                                 isAudioPlaying = isAudioPlaying,
                                 isAudioBuffering = isAudioBuffering,
+                                tags = tags,
+                                onSelectTag = onSelectTag,
                             )
                         }
                     }

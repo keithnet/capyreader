@@ -39,6 +39,14 @@ internal class SavedSearchRecords(private val database: Database) {
         savedSearchQueries.upsert(id = id, name = name, query_text = query)
     }
 
+    internal fun upsertIfMissing(
+        id: String,
+        name: String,
+        query: String? = null
+    ) {
+        savedSearchQueries.upsertIfMissing(id = id, name = name, query_text = query)
+    }
+
     internal fun upsertArticle(articleID: String, savedSearchID: String) {
         savedSearchQueries.upsertArticle(
             saved_search_id = savedSearchID,
@@ -60,8 +68,16 @@ internal class SavedSearchRecords(private val database: Database) {
         )
     }
 
+    internal fun removeAllForArticle(articleID: String) {
+        savedSearchQueries.deleteAllForArticle(articleID = articleID)
+    }
+
     internal fun deleteOrphaned(excludedIDs: List<String>) {
         savedSearchQueries.deleteOrphaned(excludedIDs = excludedIDs)
+    }
+
+    internal fun deleteUnused() {
+        savedSearchQueries.deleteUnused()
     }
 
     internal fun deleteOrphanedEntries(savedSearchID: String, excludedIDs: List<String>) {

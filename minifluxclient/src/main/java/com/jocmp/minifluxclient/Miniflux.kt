@@ -57,6 +57,7 @@ interface Miniflux {
         @Query("search") search: String? = null,
         @Query("category_id") categoryId: Long? = null,
         @Query("changed_after") changedAfter: Long? = null,
+        @Query("tags") tags: List<String>? = null,
     ): Response<EntryResultSet>
 
     @GET("feeds/{feedID}/entries")
@@ -70,7 +71,8 @@ interface Miniflux {
         @Query("before") before: Long? = null,
         @Query("after") after: Long? = null,
         @Query("starred") starred: Boolean? = null,
-        @Query("search") search: String? = null
+        @Query("search") search: String? = null,
+        @Query("tags") tags: List<String>? = null,
     ): Response<EntryResultSet>
 
     @GET("entries/{entryID}")
@@ -118,7 +120,8 @@ interface Miniflux {
         @Query("order") order: String? = null,
         @Query("direction") direction: String? = null,
         @Query("starred") starred: Boolean? = null,
-        @Query("search") search: String? = null
+        @Query("search") search: String? = null,
+        @Query("tags") tags: List<String>? = null,
     ): Response<EntryResultSet>
 
     @PUT("categories/{categoryID}/mark-all-as-read")

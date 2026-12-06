@@ -127,6 +127,8 @@ fun ArticleScreen(
     viewModel: ArticleScreenViewModel = koinViewModel(),
     appPreferences: AppPreferences = koinInject(),
     selectedArticleID: String? = null,
+    pendingSavedSearchID: String? = null,
+    onPendingSavedSearchConsumed: () -> Unit = {},
 ) {
     val currentFeed by viewModel.currentFeed.collectAsStateWithLifecycle(initialValue = null)
     val feeds by viewModel.topLevelFeeds.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -146,6 +148,12 @@ fun ArticleScreen(
     val swipeBottom by viewModel.listSwipeBottom.collectAsStateWithLifecycle()
     val afterReadAll by viewModel.afterReadAll.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(pendingSavedSearchID) {
+        val savedSearchID = pendingSavedSearchID ?: return@LaunchedEffect
+        onPendingSavedSearchConsumed()
+        viewModel.selectSavedSearch(savedSearchID)
+    }
 
     val canSwipeBottom = when (swipeBottom) {
         ArticleListVerticalSwipe.DISABLED -> false
@@ -617,7 +625,7 @@ fun ArticleScreen(
                                 filter = filter,
                                 currentFeed = currentFeed,
                                 feeds = allFeeds,
-                                savedSearches = savedSearches,
+                                savedSearches = allSavedSearches,
                                 folders = allFolders,
                                 source = viewModel.source,
                                 showDrawerButton = !isFeedListPinned,

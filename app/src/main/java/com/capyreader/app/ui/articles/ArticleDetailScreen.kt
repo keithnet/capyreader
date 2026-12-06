@@ -41,6 +41,7 @@ fun ArticleDetailScreen(
     onSelectArticle: (id: String) -> Unit,
     onSelectMedia: (media: Media) -> Unit,
     onFullscreenVideo: (uri: String) -> Unit,
+    onSelectSavedSearch: (savedSearchID: String) -> Unit = {},
     viewModel: ArticleViewModel = koinViewModel(),
 ) {
     LaunchedEffect(articleID) {
@@ -68,6 +69,12 @@ fun ArticleDetailScreen(
     var labelSheetArticleID by remember { mutableStateOf<String?>(null) }
     val articleLabels by remember(labelSheetArticleID) { viewModel.getArticleLabels(labelSheetArticleID) }
         .collectAsState(initial = emptyList())
+    val currentArticleLabelIDs by remember(article?.id) { viewModel.getArticleLabels(article?.id) }
+        .collectAsState(initial = emptyList())
+    val articleTags = remember(savedSearches, currentArticleLabelIDs) {
+        val idSet = currentArticleLabelIDs.toSet()
+        savedSearches.filter { it.id in idSet }
+    }
 
     val labelsActions = remember(savedSearches, labelSheetArticleID, articleLabels) {
         LabelsActions(
@@ -134,6 +141,8 @@ fun ArticleDetailScreen(
                 isAudioBuffering = isAudioBuffering,
                 isFullscreen = paneExpansion?.isFullscreen ?: false,
                 onToggleFullscreen = { paneExpansion?.toggleFullscreen() },
+                tags = articleTags,
+                onSelectTag = onSelectSavedSearch,
             )
 
             labelSheetArticleID?.let { id ->

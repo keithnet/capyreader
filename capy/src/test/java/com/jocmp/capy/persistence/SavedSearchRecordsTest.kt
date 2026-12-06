@@ -144,4 +144,17 @@ class SavedSearchRecordsTest {
 
         assertEquals(actual = remainingArticleIDs.sorted(), expected = keptArticleIDs.sorted())
     }
+
+    @Test
+    fun deleteUnused() = runTest {
+        val used = savedSearchFixture.create()
+        val unused = savedSearchFixture.create()
+        val article = ArticleFixture(database).create()
+
+        savedSearchRecords.upsertArticle(articleID = article.id, savedSearchID = used.id)
+        savedSearchRecords.deleteUnused()
+
+        assertEquals(expected = listOf(used.id), actual = allRecords().map { it.id })
+        assertNull(savedSearchRecords.find(unused.id))
+    }
 }

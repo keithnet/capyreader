@@ -32,7 +32,23 @@ FROM saved_searches
 WHERE id = :id;
 
 upsert:
-INSERT OR REPLACE INTO saved_searches(
+INSERT INTO saved_searches(
+    id,
+    name,
+    query_text
+)
+VALUES (
+  :id,
+  :name,
+  :query_text
+)
+ON CONFLICT(id) DO UPDATE
+SET
+  name = excluded.name,
+  query_text = excluded.query_text;
+
+upsertIfMissing:
+INSERT OR IGNORE INTO saved_searches(
     id,
     name,
     query_text
@@ -73,6 +89,17 @@ deleteArticle:
 DELETE FROM saved_search_articles
 WHERE saved_search_id = :savedSearchID
 AND article_id = :articleID;
+
+deleteAllForArticle:
+DELETE FROM saved_search_articles
+WHERE article_id = :articleID;
+
+deleteUnused:
+DELETE FROM saved_searches
+WHERE NOT EXISTS (
+  SELECT 1 FROM saved_search_articles
+  WHERE saved_search_articles.saved_search_id = saved_searches.id
+);
 
 updateShowUnreadBadge:
 UPDATE saved_searches SET show_unread_badge = :enabled WHERE id = :id;

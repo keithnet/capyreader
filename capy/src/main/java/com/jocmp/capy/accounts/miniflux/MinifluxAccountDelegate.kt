@@ -19,6 +19,7 @@ import com.jocmp.capy.logging.CapyLog
 import com.jocmp.capy.persistence.ArticleRecords
 import com.jocmp.capy.persistence.EnclosureRecords
 import com.jocmp.capy.persistence.FeedRecords
+import com.jocmp.capy.persistence.SavedSearchRecords
 import com.jocmp.capy.persistence.TaggingRecords
 import com.jocmp.minifluxclient.CreateCategoryRequest
 import com.jocmp.minifluxclient.CreateFeedRequest
@@ -50,6 +51,7 @@ internal class MinifluxAccountDelegate(
     private val articleRecords = ArticleRecords(database)
     private val enclosureRecords = EnclosureRecords(database)
     private val feedRecords = FeedRecords(database)
+    private val savedSearchRecords = SavedSearchRecords(database)
     private val taggingRecords = TaggingRecords(database)
 
     override suspend fun refresh(filter: ArticleFilter, cutoffDate: ZonedDateTime?): Result<Unit> {
@@ -320,23 +322,26 @@ internal class MinifluxAccountDelegate(
     private suspend fun refreshArticles(cutoffDate: ZonedDateTime? = null) = coroutineScope {
         val starred = async { refreshStarredEntries() }
         val unread = async { refreshUnreadEntries() }
-        val statusIDs = starred.await() + unread.await()
+        val statusEntries = starred.await() + unread.await()
+        val statusIDs = statusEntries.map { it.id.toString() }
         fetchAllEntries(cutoffDate = cutoffDate)
         fetchMissingEntries(statusIDs = statusIDs, cutoffDate = cutoffDate)
+        syncEntryTags(statusEntries)
+        savedSearchRecords.deleteUnused()
     }
 
-    private suspend fun refreshStarredEntries(): List<String> {
-        val ids = fetchAllEntryIDs { offset ->
+    private suspend fun refreshStarredEntries(): List<Entry> {
+        val entries = fetchAllEntryPages { offset ->
             miniflux.entries(starred = true, limit = MAX_ENTRY_LIMIT, offset = offset)
         }
 
-        articleRecords.markAllStarred(articleIDs = ids)
+        articleRecords.markAllStarred(articleIDs = entries.map { it.id.toString() })
 
-        return ids
+        return entries
     }
 
-    private suspend fun refreshUnreadEntries(): List<String> {
-        val ids = fetchAllEntryIDs { offset ->
+    private suspend fun refreshUnreadEntries(): List<Entry> {
+        val entries = fetchAllEntryPages { offset ->
             miniflux.entries(
                 status = EntryStatus.UNREAD.value,
                 limit = MAX_ENTRY_LIMIT,
@@ -344,26 +349,26 @@ internal class MinifluxAccountDelegate(
             )
         }
 
-        articleRecords.markAllUnread(articleIDs = ids)
+        articleRecords.markAllUnread(articleIDs = entries.map { it.id.toString() })
 
-        return ids
+        return entries
     }
 
-    private suspend fun fetchAllEntryIDs(
+    private suspend fun fetchAllEntryPages(
         fetch: suspend (offset: Int) -> Response<EntryResultSet>
-    ): List<String> {
+    ): List<Entry> {
         val firstPage = fetch(0).orThrow().body() ?: return emptyList()
-        val ids = firstPage.entries.map { it.id.toString() }.toMutableList()
+        val entries = firstPage.entries.toMutableList()
 
         var offset = MAX_ENTRY_LIMIT
-        while (ids.size < firstPage.total) {
+        while (entries.size < firstPage.total) {
             val page = fetch(offset).orThrow().body() ?: break
             if (page.entries.isEmpty()) break
-            ids.addAll(page.entries.map { it.id.toString() })
+            entries.addAll(page.entries)
             offset += MAX_ENTRY_LIMIT
         }
 
-        return ids
+        return entries
     }
 
     private suspend fun fetchAllEntries(cutoffDate: ZonedDateTime?) = coroutineScope {
@@ -486,8 +491,57 @@ internal class MinifluxAccountDelegate(
                         itunesImage = null,
                     )
                 }
+
+                upsertEntryTags(articleID = articleID, rawTags = entry.tags)
             }
         }
+    }
+
+    private fun syncEntryTags(entries: List<Entry>) {
+        if (entries.isEmpty()) {
+            return
+        }
+
+        val uniqueEntries = entries.distinctBy { it.id }
+        val existingArticleIDs = articleRecords.existingIDs(uniqueEntries.map { it.id.toString() })
+
+        if (existingArticleIDs.isEmpty()) {
+            return
+        }
+
+        database.transactionWithErrorHandling {
+            uniqueEntries.forEach { entry ->
+                val articleID = entry.id.toString()
+                if (articleID in existingArticleIDs) {
+                    upsertEntryTags(articleID = articleID, rawTags = entry.tags)
+                }
+            }
+        }
+    }
+
+    private fun upsertEntryTags(articleID: String, rawTags: List<String>?) {
+        val tags = rawTags.orEmpty()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+
+        if (tags.isEmpty()) {
+            savedSearchRecords.removeAllForArticle(articleID = articleID)
+            return
+        }
+
+        val tagIDs = tags.map { it.lowercase() }
+
+        tags.forEach { tag ->
+            val tagID = tag.lowercase()
+            savedSearchRecords.upsertIfMissing(id = tagID, name = tag)
+            savedSearchRecords.upsertArticle(articleID = articleID, savedSearchID = tagID)
+        }
+
+        savedSearchRecords.removeArticleBySavedSearchIDs(
+            articleID = articleID,
+            excludedIDs = tagIDs,
+        )
     }
 
     private fun upsertFeed(feed: MinifluxFeed, icons: Map<Long, String>) {

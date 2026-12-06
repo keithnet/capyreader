@@ -20,6 +20,7 @@ data class Entry(
     val share_code: String?,
     val starred: Boolean,
     val reading_time: Int,
+    val tags: List<String>? = null,
     val enclosures: List<Enclosure>? = null,
     val feed: Feed? = null
 )

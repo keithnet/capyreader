@@ -1,10 +1,14 @@
 package com.capyreader.app.ui.articles.reader
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,17 +25,21 @@ import com.capyreader.app.ui.LocalTimeFormats
 import com.capyreader.app.ui.articles.detail.byline
 import com.capyreader.app.ui.articles.displayFeedName
 import com.jocmp.capy.Article
+import com.jocmp.capy.SavedSearch
 
 private val bylineTextStyle = TextStyle(
     fontSize = 16.sp,
     lineHeight = 16.sp * 1.2f,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ArticleHeader(
     article: Article,
     onOpenLink: () -> Unit,
     modifier: Modifier = Modifier,
+    tags: List<SavedSearch> = emptyList(),
+    onSelectTag: (savedSearchID: String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val formats = LocalTimeFormats.current
@@ -73,6 +81,24 @@ fun ArticleHeader(
                 style = bylineTextStyle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+        }
+        if (tags.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                tags.forEach { tag ->
+                    SuggestionChip(
+                        onClick = { onSelectTag(tag.id) },
+                        label = {
+                            Text(
+                                text = tag.name,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        },
+                    )
+                }
+            }
         }
     }
 }

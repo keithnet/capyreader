@@ -13,6 +13,7 @@ import com.jocmp.capy.fixtures.ArticleFixture
 import com.jocmp.capy.fixtures.FeedFixture
 import com.jocmp.capy.persistence.ArticleRecords
 import com.jocmp.capy.persistence.EnclosureRecords
+import com.jocmp.capy.persistence.SavedSearchRecords
 import com.jocmp.minifluxclient.Category
 import com.jocmp.minifluxclient.CreateCategoryRequest
 import com.jocmp.minifluxclient.CreateFeedRequest
@@ -630,5 +631,84 @@ class MinifluxAccountDelegateTest {
 
         assertEquals(expected = 1, actual = allTaggings.size)
         assertEquals(expected = 0, actual = nonScienceTaggings.size)
+    }
+
+    @Test
+    fun refresh_storesAndUpdatesEntryTags() = runTest {
+        val taggedArsArticle = arsTechnicaArticle.copy(tags = listOf("News", " news ", "Tech", "  "))
+        val taggedVergeArticle = vergeArticle.copy(tags = listOf("tech", "Wearables"))
+
+        coEvery { miniflux.feeds() }.returns(Response.success(feeds))
+        coEvery { miniflux.icon(1) }.returns(
+            Response.success(IconData(id = 1, data = "image/png;base64,abc", mime_type = "image/png"))
+        )
+        coEvery { miniflux.entries(starred = true, limit = 250, offset = 0) }.returns(
+            Response.success(EntryResultSet(total = 0, entries = emptyList()))
+        )
+        coEvery { miniflux.entries(status = EntryStatus.UNREAD.value, limit = 250, offset = 0) }.returns(
+            Response.success(EntryResultSet(total = 1, entries = listOf(taggedArsArticle)))
+        )
+        coEvery {
+            miniflux.entries(
+                limit = 250,
+                offset = 0,
+                order = "published_at",
+                direction = "desc",
+                changedAfter = null,
+            )
+        }.returns(
+            Response.success(
+                EntryResultSet(
+                    total = 2,
+                    entries = listOf(taggedArsArticle, taggedVergeArticle)
+                )
+            )
+        )
+
+        delegate.refresh(ArticleFilter.default())
+
+        val savedSearchRecords = SavedSearchRecords(database)
+        assertEquals(
+            expected = listOf("news", "tech", "wearables"),
+            actual = savedSearchRecords.allIDs(),
+        )
+        assertEquals(
+            expected = listOf(taggedArsArticle.id.toString()),
+            actual = database.saved_searchesQueries.articlesBySavedSearchID("news").executeAsList(),
+        )
+        assertEquals(
+            expected = listOf(taggedArsArticle.id.toString(), taggedVergeArticle.id.toString()).sorted(),
+            actual = database.saved_searchesQueries.articlesBySavedSearchID("tech").executeAsList().sorted(),
+        )
+        assertEquals(
+            expected = listOf(taggedVergeArticle.id.toString()),
+            actual = database.saved_searchesQueries.articlesBySavedSearchID("wearables").executeAsList(),
+        )
+
+        // Next incremental refresh removes "News" tag from unread article; unused "news" tag is pruned.
+        val updatedArsArticle = arsTechnicaArticle.copy(tags = listOf("Tech"))
+        coEvery { miniflux.entries(status = EntryStatus.UNREAD.value, limit = 250, offset = 0) }.returns(
+            Response.success(EntryResultSet(total = 1, entries = listOf(updatedArsArticle)))
+        )
+        coEvery {
+            miniflux.entries(
+                limit = 250,
+                offset = 0,
+                order = "published_at",
+                direction = "desc",
+                changedAfter = any(),
+            )
+        }.returns(Response.success(EntryResultSet(total = 0, entries = emptyList())))
+
+        delegate.refresh(ArticleFilter.default())
+
+        assertEquals(
+            expected = listOf("tech", "wearables"),
+            actual = savedSearchRecords.allIDs(),
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = database.saved_searchesQueries.articlesBySavedSearchID("news").executeAsList(),
+        )
     }
 }

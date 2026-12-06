@@ -23,6 +23,7 @@ import com.capyreader.app.R
 import com.capyreader.app.common.AudioEnclosure
 import com.capyreader.app.preferences.AppPreferences
 import com.jocmp.capy.Article
+import com.jocmp.capy.SavedSearch
 import com.jocmp.mallet.LinearArticle
 
 private val MAX_READER_WIDTH = 640.dp
@@ -40,6 +41,8 @@ fun ArticleReaderContent(
     onPauseAudio: () -> Unit,
     modifier: Modifier = Modifier,
     articleWidthPercent: Int = AppPreferences.ARTICLE_WIDTH_AUTO,
+    tags: List<SavedSearch> = emptyList(),
+    onSelectTag: (savedSearchID: String) -> Unit = {},
     onElementPositioned: (index: Int, coordinates: LayoutCoordinates) -> Unit = { _, _ -> },
 ) {
     val readerStyle = LocalReaderStyle.current
@@ -65,6 +68,8 @@ fun ArticleReaderContent(
             ArticleHeader(
                 article = article,
                 onOpenLink = onOpenExternalLink,
+                tags = tags,
+                onSelectTag = onSelectTag,
             )
 
             audioEnclosures.forEach { enclosure ->

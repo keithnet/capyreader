@@ -53,6 +53,7 @@ import com.capyreader.app.ui.collectChangesWithCurrent
 import com.capyreader.app.ui.components.LocalSnackbarHost
 import com.capyreader.app.ui.components.rememberSaveableShareLink
 import com.jocmp.capy.Article
+import com.jocmp.capy.SavedSearch
 import com.jocmp.capy.common.launchIO
 import com.jocmp.capy.common.launchUI
 import com.jocmp.capy.common.withUIContext
@@ -79,6 +80,8 @@ fun ArticleReader(
     currentAudioUrl: String? = null,
     isAudioPlaying: Boolean = false,
     isAudioBuffering: Boolean = false,
+    tags: List<SavedSearch> = emptyList(),
+    onSelectTag: (savedSearchID: String) -> Unit = {},
     appPreferences: AppPreferences = koinInject(),
 ) {
     val (shareLink, setShareLink) = rememberSaveableShareLink()
@@ -237,6 +240,8 @@ fun ArticleReader(
                 onSelectAudio = onSelectAudio,
                 onPauseAudio = onPauseAudio,
                 articleWidthPercent = articleWidthPercent,
+                tags = tags,
+                onSelectTag = onSelectTag,
                 onElementPositioned = { index, coordinates -> anchors.register(index, coordinates) },
             )
         }

@@ -91,6 +91,19 @@ class ArticleRecords(
             .executeAsList()
     }
 
+    fun existingIDs(articleIDs: List<String>): Set<String> {
+        if (articleIDs.isEmpty()) {
+            return emptySet()
+        }
+
+        return articleIDs
+            .chunked(500)
+            .flatMap { batch ->
+                database.articlesQueries.existingIDs(batch).executeAsList()
+            }
+            .toSet()
+    }
+
     internal suspend fun createNotifications(since: ZonedDateTime): List<ArticleNotification> {
         val articleIDs =
             notificationQueries.articlesToNotify(since = since.toEpochSecond()).executeAsList()

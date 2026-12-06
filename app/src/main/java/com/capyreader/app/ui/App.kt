@@ -62,6 +62,7 @@ fun App(
     onDeepLinkConsumed: () -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(*startBackStack.toTypedArray())
+    var pendingSavedSearchID by remember { mutableStateOf<String?>(null) }
 
     // Warm-start deep links (onNewIntent): replace the back stack with the link's synthetic stack.
     LaunchedEffect(deepLink) {
@@ -194,6 +195,8 @@ fun App(
                                 onNavigateToSettings = { backStack.add(Route.Settings) },
                                 onCloseArticle = { backStack.closeArticle() },
                                 selectedArticleID = (backStack.lastOrNull() as? Route.ArticleDetail)?.articleID,
+                                pendingSavedSearchID = pendingSavedSearchID,
+                                onPendingSavedSearchConsumed = { pendingSavedSearchID = null },
                             )
                         }
                         entry<Route.ArticleDetail>(
@@ -225,6 +228,10 @@ fun App(
                                 onSelectArticle = { id -> backStack.openArticle(id, key.searchQuery) },
                                 onSelectMedia = { media -> backStack.add(Route.MediaViewer(media)) },
                                 onFullscreenVideo = { uri -> backStack.add(Route.VideoViewer(uri)) },
+                                onSelectSavedSearch = { savedSearchID ->
+                                    pendingSavedSearchID = savedSearchID
+                                    backStack.closeArticle()
+                                },
                             )
                         }
                         entry<Route.MediaViewer>(
