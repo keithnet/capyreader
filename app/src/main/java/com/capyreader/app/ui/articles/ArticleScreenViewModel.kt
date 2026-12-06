@@ -745,7 +745,10 @@ class ArticleScreenViewModel(
     }
 
     private fun startListSession(filter: ArticleFilter) {
-        val session = ListSession(filter = filter, since = OffsetDateTime.now().plusSeconds(1))
+        val candidate = OffsetDateTime.now().plusSeconds(1)
+        val previous = listSession.value.since
+        val since = if (candidate.isAfter(previous)) candidate else previous.plusNanos(1)
+        val session = ListSession(filter = filter, since = since)
         listSession.value = session
         // Share the list's session cutoff so the reader's neighbor pinning matches the list exactly.
         articleCutoff.set(session.since)

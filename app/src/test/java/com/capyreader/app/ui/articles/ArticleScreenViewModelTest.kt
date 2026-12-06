@@ -361,6 +361,30 @@ class ArticleScreenViewModelTest {
         }
     }
 
+    @Test
+    fun `reselecting current feed starts a new list session to hide read items`() = runTest {
+        val feed = Feed(id = "1", subscriptionID = "1", title = "A", feedURL = "a")
+        val initialFilter = ArticleFilter.Feeds(
+            feedID = feed.id,
+            folderTitle = null,
+            feedStatus = ArticleStatus.UNREAD,
+        )
+        appPreferences.filter.set(initialFilter)
+        coEvery { account.findFeed(feed.id) } returns feed
+
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        val initialPage = viewModel.articleList.value
+        val initialCutoff = articleCutoff.value
+
+        viewModel.selectFeed(feed.id)
+        waitFor { viewModel.articleList.value !== initialPage }
+
+        assertEquals(initialFilter, viewModel.filter.value)
+        assertTrue(articleCutoff.value != null && (initialCutoff == null || articleCutoff.value!!.isAfter(initialCutoff)))
+    }
+
     // launchIO runs on the real IO dispatcher, outside the test scheduler.
     private suspend fun waitFor(condition: () -> Boolean) {
         withContext(Dispatchers.Default) {

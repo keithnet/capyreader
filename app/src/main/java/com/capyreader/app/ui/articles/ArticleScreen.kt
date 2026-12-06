@@ -425,6 +425,7 @@ fun ArticleScreen(
 
         fun openDrawerSelection(action: suspend () -> Unit) {
             onCloseArticle()
+            scrollToTop()
             openNextList(action)
         }
 
@@ -451,11 +452,7 @@ fun ArticleScreen(
         }
 
         val selectFilter = {
-            if (!filter.hasArticlesSelected()) {
-                openDrawerSelection { viewModel.selectArticleFilter() }
-            } else {
-                closeDrawer()
-            }
+            openDrawerSelection { viewModel.selectArticleFilter() }
         }
 
         val selectStatus = { status: ArticleStatus ->
@@ -467,35 +464,19 @@ fun ArticleScreen(
         }
 
         val selectFeed = { feed: Feed, folderTitle: String? ->
-            if (!filter.isFeedSelected(feed)) {
-                openDrawerSelection { viewModel.selectFeed(feed.id, folderTitle) }
-            } else {
-                closeDrawer()
-            }
+            openDrawerSelection { viewModel.selectFeed(feed.id, folderTitle) }
         }
 
         val selectFolder = { folder: Folder ->
-            if (!filter.isFolderSelected(folder)) {
-                openDrawerSelection { viewModel.selectFolder(folder.title) }
-            } else {
-                closeDrawer()
-            }
+            openDrawerSelection { viewModel.selectFolder(folder.title) }
         }
 
         val selectSavedSearch = { savedSearch: SavedSearch ->
-            if (!filter.isSavedSearchSelected(savedSearch)) {
-                openDrawerSelection { viewModel.selectSavedSearch(savedSearch.id) }
-            } else {
-                closeDrawer()
-            }
+            openDrawerSelection { viewModel.selectSavedSearch(savedSearch.id) }
         }
 
         val selectToday = {
-            if (!filter.hasTodaySelected()) {
-                openDrawerSelection { viewModel.selectToday() }
-            } else {
-                closeDrawer()
-            }
+            openDrawerSelection { viewModel.selectToday() }
         }
 
         val onTogglePin: (() -> Unit)? = if (canPin) {
