@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import com.capyreader.app.ui.articles.LocalLabelsActions
 import com.capyreader.app.ui.components.ToolbarTooltip
 import com.capyreader.app.ui.fixtures.PreviewKoinApplication
 import com.capyreader.app.ui.components.LocalSnackbarHost
+import com.jocmp.capy.ArticlePosition
 import kotlinx.coroutines.launch
 
 private val sizeSpec = spring<IntSize>(stiffness = 700f)
@@ -58,6 +60,7 @@ fun ArticleTopBar(
     show: Boolean,
     isScrolled: Boolean,
     articleId: String,
+    articlePosition: ArticlePosition? = null,
     canDeletePage: Boolean = false,
     canSaveExternally: Boolean = false,
     onDeletePage: () -> Unit = {},
@@ -101,7 +104,19 @@ fun ArticleTopBar(
                             onClose = onClose,
                         )
                     },
-                    title = {},
+                    title = {
+                        if (articlePosition != null) {
+                            Text(
+                                text = stringResource(
+                                    R.string.article_view_position,
+                                    articlePosition.index,
+                                    articlePosition.total,
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
                     actions = {
                         if (canSaveExternally) {
                             val articleActions = LocalArticleActions.current

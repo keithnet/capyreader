@@ -13,6 +13,7 @@ import com.capyreader.app.notifications.NotificationHelper
 import com.capyreader.app.preferences.AppPreferences
 import com.jocmp.capy.Account
 import com.jocmp.capy.Article
+import com.jocmp.capy.ArticlePosition
 import com.jocmp.capy.SavedSearch
 import com.jocmp.capy.articles.flatten
 import com.jocmp.mallet.LinearArticle
@@ -62,6 +63,9 @@ class ArticleViewModel(
     var nextArticleID by mutableStateOf<String?>(null)
         private set
 
+    var articlePosition by mutableStateOf<ArticlePosition?>(null)
+        private set
+
     val canSaveArticleExternally = account.canSaveArticleExternally.stateIn(viewModelScope)
 
     val source = account.source
@@ -98,15 +102,24 @@ class ArticleViewModel(
 
         viewModelScope.launchIO {
             val filter = appPreferences.filter.get()
+            val sortOrder = appPreferences.articleListOptions.getSortOrder(filter).get()
             val (previous, next) = account.neighbors(
                 filter = filter,
-                sortOrder = appPreferences.articleListOptions.getSortOrder(filter).get(),
+                sortOrder = sortOrder,
+                since = articleCutoff.value,
+                articleID = articleID,
+                query = searchQuery,
+            )
+            val position = account.articlePosition(
+                filter = filter,
+                sortOrder = sortOrder,
                 since = articleCutoff.value,
                 articleID = articleID,
                 query = searchQuery,
             )
             previousArticleID = previous
             nextArticleID = next
+            articlePosition = position
         }
     }
 

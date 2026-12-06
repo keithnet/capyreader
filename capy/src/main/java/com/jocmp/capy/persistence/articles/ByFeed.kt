@@ -2,6 +2,7 @@ package com.jocmp.capy.persistence.articles
 
 import app.cash.sqldelight.Query
 import com.jocmp.capy.Article
+import com.jocmp.capy.ArticlePosition
 import com.jocmp.capy.ArticleStatus
 import com.jocmp.capy.FeedPriority
 import com.jocmp.capy.MarkRead
@@ -123,6 +124,39 @@ class ByFeed(private val database: Database) {
         ).executeAsOneOrNull()
 
         return previous to next
+    }
+
+    fun position(
+        feedIDs: List<String>,
+        status: ArticleStatus,
+        sortOrder: SortOrder,
+        since: OffsetDateTime?,
+        priority: FeedPriority,
+        articleID: String,
+        query: String? = null,
+    ): ArticlePosition? {
+        val (read, starred) = status.toStatusPair
+        val row = database.articlesByFeedQueries.articlePosition(
+            newestFirst = isNewestFirst(sortOrder),
+            articleID = articleID,
+            feedIDs = feedIDs,
+            read = read,
+            lastReadAt = mapLastRead(read, since),
+            starred = starred,
+            lastUnstarredAt = mapLastUnstarred(starred, since),
+            publishedSince = null,
+            priorities = priority.inclusivePriorities,
+            query = query,
+        ).executeAsOneOrNull() ?: return null
+
+        if ((row.contains_anchor ?: 0L) <= 0L || row.total <= 0L) {
+            return null
+        }
+
+        return ArticlePosition(
+            index = ((row.before_count ?: 0L) + 1).toInt(),
+            total = row.total.toInt(),
+        )
     }
 
     fun count(

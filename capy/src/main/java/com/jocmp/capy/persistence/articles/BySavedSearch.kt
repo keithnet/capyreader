@@ -2,6 +2,7 @@ package com.jocmp.capy.persistence.articles
 
 import app.cash.sqldelight.Query
 import com.jocmp.capy.Article
+import com.jocmp.capy.ArticlePosition
 import com.jocmp.capy.ArticleStatus
 import com.jocmp.capy.MarkRead
 import com.jocmp.capy.articles.SortOrder
@@ -115,6 +116,37 @@ class BySavedSearch(private val database: Database) {
         ).executeAsOneOrNull()
 
         return previous to next
+    }
+
+    fun position(
+        savedSearchID: String,
+        status: ArticleStatus,
+        sortOrder: SortOrder,
+        since: OffsetDateTime?,
+        articleID: String,
+        query: String? = null,
+    ): ArticlePosition? {
+        val (read, starred) = status.toStatusPair
+        val row = database.articlesBySavedSearchQueries.articlePosition(
+            newestFirst = isNewestFirst(sortOrder),
+            articleID = articleID,
+            savedSearchID = savedSearchID,
+            read = read,
+            lastReadAt = mapLastRead(read, since),
+            starred = starred,
+            lastUnstarredAt = mapLastUnstarred(starred, since),
+            publishedSince = null,
+            query = query,
+        ).executeAsOneOrNull() ?: return null
+
+        if ((row.contains_anchor ?: 0L) <= 0L || row.total <= 0L) {
+            return null
+        }
+
+        return ArticlePosition(
+            index = ((row.before_count ?: 0L) + 1).toInt(),
+            total = row.total.toInt(),
+        )
     }
 
     fun count(

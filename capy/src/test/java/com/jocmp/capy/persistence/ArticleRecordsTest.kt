@@ -2,6 +2,7 @@ package com.jocmp.capy.persistence
 
 import com.jocmp.capy.Article
 import com.jocmp.capy.ArticleFilter
+import com.jocmp.capy.ArticlePosition
 import com.jocmp.capy.ArticleStatus
 import com.jocmp.capy.Feed
 import com.jocmp.capy.FeedPriority
@@ -882,11 +883,65 @@ class ArticleRecordsTest {
                 expected = newest.id to null,
                 actual = neighbors(filter, SortOrder.NEWEST_FIRST, oldest.id, query = "samsung"),
             )
-            assertEquals(
-                expected = newest.id to oldest.id,
-                actual = neighbors(filter, SortOrder.NEWEST_FIRST, middle.id, query = "samsung"),
-            )
+        assertEquals(
+            expected = newest.id to oldest.id,
+            actual = neighbors(filter, SortOrder.NEWEST_FIRST, middle.id, query = "samsung"),
+        )
         }
+    }
+
+    @Test
+    fun articlePosition_matchesOrderAndFilters() {
+        val feed = FeedFixture(database).create()
+        val otherFeed = FeedFixture(database).create()
+        val (newest, middle, oldest) = threeArticles(feed)
+        val unrelated = articleFixture.create(
+            feed = otherFeed,
+            title = "other feed post",
+            publishedAt = nowUTC().minusDays(3).toEpochSecond(),
+        )
+        val feedFilter = ArticleFilter.Feeds(
+            feedID = feed.id,
+            folderTitle = null,
+            feedStatus = ArticleStatus.ALL,
+        )
+
+        assertEquals(
+            expected = ArticlePosition(index = 1, total = 3),
+            actual = articleRecords.articlePosition(feedFilter, SortOrder.NEWEST_FIRST, null, newest.id),
+        )
+        assertEquals(
+            expected = ArticlePosition(index = 2, total = 3),
+            actual = articleRecords.articlePosition(feedFilter, SortOrder.NEWEST_FIRST, null, middle.id),
+        )
+        assertEquals(
+            expected = ArticlePosition(index = 3, total = 3),
+            actual = articleRecords.articlePosition(feedFilter, SortOrder.NEWEST_FIRST, null, oldest.id),
+        )
+        assertEquals(
+            expected = ArticlePosition(index = 1, total = 3),
+            actual = articleRecords.articlePosition(feedFilter, SortOrder.OLDEST_FIRST, null, oldest.id),
+        )
+        assertEquals(
+            expected = ArticlePosition(index = 3, total = 3),
+            actual = articleRecords.articlePosition(feedFilter, SortOrder.OLDEST_FIRST, null, newest.id),
+        )
+        assertNull(
+            articleRecords.articlePosition(feedFilter, SortOrder.NEWEST_FIRST, null, unrelated.id)
+        )
+
+        val search = SavedSearchFixture(database).create()
+        SavedSearchRecords(database).upsertArticle(articleID = newest.id, savedSearchID = search.id)
+        SavedSearchRecords(database).upsertArticle(articleID = oldest.id, savedSearchID = search.id)
+        val savedSearchFilter = ArticleFilter.SavedSearches(search.id, ArticleStatus.ALL)
+
+        assertEquals(
+            expected = ArticlePosition(index = 2, total = 2),
+            actual = articleRecords.articlePosition(savedSearchFilter, SortOrder.NEWEST_FIRST, null, oldest.id),
+        )
+        assertNull(
+            articleRecords.articlePosition(savedSearchFilter, SortOrder.NEWEST_FIRST, null, middle.id)
+        )
     }
 
     private fun neighbors(

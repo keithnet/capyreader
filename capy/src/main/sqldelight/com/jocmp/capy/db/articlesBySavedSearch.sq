@@ -163,3 +163,25 @@ AND (:query IS NULL OR articles.title LIKE '%' || :query || '%' OR articles.summ
 AND (articles.published_at < anchor.published_at OR (articles.published_at = anchor.published_at AND articles.id < anchor.id))
 ORDER BY articles.published_at DESC, articles.id DESC
 LIMIT 1;
+
+articlePosition:
+SELECT
+  COUNT(*) AS total,
+  COALESCE(SUM(
+    CASE
+      WHEN :newestFirst
+        THEN CASE WHEN articles.published_at > anchor.published_at OR (articles.published_at = anchor.published_at AND articles.id > anchor.id) THEN 1 ELSE 0 END
+      ELSE CASE WHEN articles.published_at < anchor.published_at OR (articles.published_at = anchor.published_at AND articles.id < anchor.id) THEN 1 ELSE 0 END
+    END
+  ), 0) AS before_count,
+  COALESCE(SUM(CASE WHEN articles.id = anchor.id THEN 1 ELSE 0 END), 0) AS contains_anchor
+FROM articles
+JOIN feeds ON articles.feed_id = feeds.id
+JOIN article_statuses ON articles.id = article_statuses.article_id
+JOIN saved_search_articles ON articles.id = saved_search_articles.article_id
+JOIN articles AS anchor ON anchor.id = :articleID
+WHERE saved_search_id = :savedSearchID
+AND ((article_statuses.read = :read AND article_statuses.last_read_at IS NULL OR article_statuses.last_read_at >= :lastReadAt) OR :read IS NULL)
+AND ((article_statuses.starred = :starred AND article_statuses.last_unstarred_at IS NULL OR article_statuses.last_unstarred_at >= :lastUnstarredAt) OR :starred IS NULL)
+AND (articles.published_at >= :publishedSince OR :publishedSince IS NULL)
+AND (:query IS NULL OR articles.title LIKE '%' || :query || '%' OR articles.summary LIKE '%' || :query || '%');

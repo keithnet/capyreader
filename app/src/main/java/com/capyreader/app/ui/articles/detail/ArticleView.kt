@@ -49,6 +49,7 @@ import com.capyreader.app.ui.collectChangesWithDefault
 import com.capyreader.app.ui.components.pullrefresh.SwipeRefresh
 import com.capyreader.app.ui.components.LocalSnackbarHost
 import com.jocmp.capy.Article
+import com.jocmp.capy.ArticlePosition
 import com.jocmp.capy.SavedSearch
 import com.jocmp.mallet.LinearArticle
 import org.koin.compose.koinInject
@@ -58,6 +59,7 @@ fun ArticleView(
     article: Article,
     previousArticleID: String? = null,
     nextArticleID: String? = null,
+    articlePosition: ArticlePosition? = null,
     onBackPressed: () -> Unit,
     onToggleRead: () -> Unit,
     onToggleStar: () -> Unit,
@@ -219,6 +221,7 @@ fun ArticleView(
                 show = showToolBar,
                 isScrolled = scrollState.showTopDivider,
                 articleId = article.id,
+                articlePosition = articlePosition,
                 canDeletePage = article.isReadLater,
                 canSaveExternally = canSaveExternally,
                 onDeletePage = onDeletePage,

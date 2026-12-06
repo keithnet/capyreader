@@ -121,6 +121,7 @@ fun ArticleDetailScreen(
                 article = current,
                 previousArticleID = viewModel.previousArticleID,
                 nextArticleID = viewModel.nextArticleID,
+                articlePosition = viewModel.articlePosition,
                 onBackPressed = onBackPressed,
                 onToggleRead = viewModel::toggleArticleRead,
                 onToggleStar = viewModel::toggleArticleStar,

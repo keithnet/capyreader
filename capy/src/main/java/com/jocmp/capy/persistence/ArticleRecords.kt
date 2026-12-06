@@ -5,6 +5,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrDefault
 import com.jocmp.capy.Article
 import com.jocmp.capy.ArticleFilter
+import com.jocmp.capy.ArticlePosition
 import com.jocmp.capy.ArticleNotification
 import com.jocmp.capy.ArticleStatus
 import com.jocmp.capy.FeedPriority
@@ -383,6 +384,61 @@ class ArticleRecords(
             )
 
             is ArticleFilter.Today -> byToday.neighbors(
+                status = filter.status,
+                sortOrder = sortOrder,
+                since = since,
+                articleID = articleID,
+                query = query,
+            )
+        }
+    }
+
+    fun articlePosition(
+        filter: ArticleFilter,
+        sortOrder: SortOrder,
+        since: java.time.OffsetDateTime?,
+        articleID: String,
+        query: String? = null,
+    ): ArticlePosition? {
+        return when (filter) {
+            is ArticleFilter.Articles -> byStatus.position(
+                filter.articleStatus,
+                sortOrder = sortOrder,
+                since = since,
+                articleID = articleID,
+                query = query,
+            )
+
+            is ArticleFilter.Feeds -> byFeed.position(
+                feedIDs = listOf(filter.feedID),
+                status = filter.feedStatus,
+                sortOrder = sortOrder,
+                since = since,
+                priority = FeedPriority.FEED,
+                articleID = articleID,
+                query = query,
+            )
+
+            is ArticleFilter.Folders -> byFeed.position(
+                feedIDs = folderFeedIDs(filter),
+                status = filter.status,
+                sortOrder = sortOrder,
+                since = since,
+                priority = FeedPriority.CATEGORY,
+                articleID = articleID,
+                query = query,
+            )
+
+            is ArticleFilter.SavedSearches -> bySavedSearch.position(
+                savedSearchID = filter.savedSearchID,
+                status = filter.status,
+                sortOrder = sortOrder,
+                since = since,
+                articleID = articleID,
+                query = query,
+            )
+
+            is ArticleFilter.Today -> byToday.position(
                 status = filter.status,
                 sortOrder = sortOrder,
                 since = since,

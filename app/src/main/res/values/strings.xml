@@ -42,6 +42,7 @@
     <string name="account_settings_save_name">Name saved</string>
     <string name="article_view_mark_as_read">Mark as read</string>
     <string name="article_view_mark_as_unread">Mark as unread</string>
+    <string name="article_view_position">%1$d / %2$d</string>
     <string name="article_view_star">Star</string>
     <string name="article_view_unstar">Remove star</string>
     <string name="refresh_manually_only">Manually only</string>

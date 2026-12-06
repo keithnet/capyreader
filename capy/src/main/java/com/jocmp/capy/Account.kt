@@ -382,6 +382,22 @@ data class Account(
         )
     }
 
+    suspend fun articlePosition(
+        filter: ArticleFilter,
+        sortOrder: SortOrder,
+        since: java.time.OffsetDateTime?,
+        articleID: String,
+        query: String? = null,
+    ): ArticlePosition? = withIOContext {
+        articleRecords.articlePosition(
+            filter = filter,
+            sortOrder = sortOrder,
+            since = since,
+            articleID = articleID,
+            query = query,
+        )
+    }
+
     fun countUnread(
         filter: ArticleFilter,
         query: String?,
