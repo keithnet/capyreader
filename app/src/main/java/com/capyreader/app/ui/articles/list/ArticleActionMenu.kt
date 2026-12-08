@@ -6,12 +6,14 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,6 +25,7 @@ import com.capyreader.app.common.shareLink
 import com.capyreader.app.ui.LocalUnreadCount
 import com.capyreader.app.ui.articles.LocalArticleActions
 import com.capyreader.app.ui.components.ArticleAction
+import com.capyreader.app.ui.components.LocalSnackbarHost
 import com.capyreader.app.ui.components.buildCopyToClipboard
 import com.capyreader.app.ui.components.readAction
 import com.capyreader.app.ui.components.starAction
@@ -31,6 +34,7 @@ import com.jocmp.capy.Article
 import com.jocmp.capy.MarkRead
 import com.jocmp.capy.MarkRead.After
 import com.jocmp.capy.MarkRead.Before
+import kotlinx.coroutines.launch
 
 @Composable
 fun ArticleActionMenu(
@@ -84,6 +88,7 @@ fun ArticleActionMenu(
         }
         CopyLinkMenuItem(onDismissRequest, article)
         ShareLinkMenuItem(onDismissRequest, article)
+        ShareMinifluxLinkMenuItem(onDismissRequest, article)
     }
 }
 
@@ -172,6 +177,40 @@ private fun ShareLinkMenuItem(onDismissRequest: () -> Unit, article: Article) {
         onClick = {
             shareLink()
             onDismissRequest()
+        },
+    )
+}
+
+@Composable
+private fun ShareMinifluxLinkMenuItem(onDismissRequest: () -> Unit, article: Article) {
+    val articleActions = LocalArticleActions.current
+    if (!articleActions.showMinifluxShare) {
+        return
+    }
+
+    val context = LocalContext.current
+    val snackbar = LocalSnackbarHost.current
+    val scope = rememberCoroutineScope()
+    val shareFailedMessage = stringResource(R.string.article_share_miniflux_failure)
+
+    DropdownMenuItem(
+        leadingIcon = {
+            Icon(
+                Icons.Rounded.Public,
+                contentDescription = null
+            )
+        },
+        text = { Text(stringResource(R.string.article_share_miniflux)) },
+        onClick = {
+            onDismissRequest()
+            articleActions.createShareLink(article.id) { result ->
+                result.fold(
+                    onSuccess = { url -> context.shareLink(url = url, title = article.title) },
+                    onFailure = {
+                        scope.launch { snackbar.showSnackbar(shareFailedMessage) }
+                    },
+                )
+            }
         },
     )
 }

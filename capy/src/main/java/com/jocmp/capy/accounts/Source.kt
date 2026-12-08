@@ -38,6 +38,9 @@ enum class Source(val value: String) {
     val supportsReadLater
         get() = this == FEEDBIN
 
+    val supportsShareCode
+        get() = isMiniflux
+
     private val isMiniflux
         get() = this == MINIFLUX || this == MINIFLUX_TOKEN
 

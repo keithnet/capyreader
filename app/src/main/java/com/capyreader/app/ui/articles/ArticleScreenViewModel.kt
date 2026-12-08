@@ -476,6 +476,13 @@ class ArticleScreenViewModel(
         }
     }
 
+    fun createShareLinkAsync(articleID: String, onComplete: (Result<String>) -> Unit) {
+        viewModelScope.launchIO {
+            val result = account.createShareLink(articleID)
+            withUIContext { onComplete(result) }
+        }
+    }
+
     fun deletePage(articleID: String) {
         viewModelScope.launchIO {
             account.deletePage(articleID)

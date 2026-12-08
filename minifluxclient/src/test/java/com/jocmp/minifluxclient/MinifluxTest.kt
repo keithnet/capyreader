@@ -49,4 +49,14 @@ class MinifluxTest {
         assertNotNull(entry)
         assertEquals(listOf("news", "android"), entry.tags)
     }
+
+    @Test
+    fun `parses share entry response from JSON`() {
+        val moshi = Moshi.Builder().build()
+        val adapter = moshi.adapter(ShareEntryResponse::class.java)
+        val response = adapter.fromJson("""{"share_code":"777e9f1ed02e721c9df91aa3f68a26cf62f2ec79"}""")
+
+        assertNotNull(response)
+        assertEquals("777e9f1ed02e721c9df91aa3f68a26cf62f2ec79", response.share_code)
+    }
 }

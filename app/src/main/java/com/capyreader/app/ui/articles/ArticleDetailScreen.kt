@@ -63,7 +63,11 @@ fun ArticleDetailScreen(
     }
 
     val articleActions = remember(viewModel) {
-        ArticleActions(saveExternally = viewModel::saveArticleExternallyAsync)
+        ArticleActions(
+            saveExternally = viewModel::saveArticleExternallyAsync,
+            createShareLink = viewModel::createShareLinkAsync,
+            showMinifluxShare = viewModel.source.supportsShareCode,
+        )
     }
 
     var labelSheetArticleID by remember { mutableStateOf<String?>(null) }

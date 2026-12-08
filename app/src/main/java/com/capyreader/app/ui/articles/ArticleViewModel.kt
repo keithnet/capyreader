@@ -187,6 +187,13 @@ class ArticleViewModel(
         }
     }
 
+    fun createShareLinkAsync(articleID: String, onComplete: (Result<String>) -> Unit) {
+        viewModelScope.launchIO {
+            val result = account.createShareLink(articleID)
+            withUIContext { onComplete(result) }
+        }
+    }
+
     fun getArticleLabels(articleID: String?): Flow<List<String>> {
         articleID ?: return emptyFlow()
         return account.getArticleSavedSearches(articleID)

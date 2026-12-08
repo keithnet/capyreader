@@ -48,4 +48,7 @@ interface AccountDelegate {
 
     suspend fun saveArticleExternally(articleID: String): Result<Unit> =
         Result.failure(UnsupportedOperationException())
+
+    suspend fun createShareLink(articleID: String): Result<String> =
+        Result.failure(UnsupportedOperationException())
 }

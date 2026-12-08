@@ -87,6 +87,12 @@ interface Miniflux {
     @POST("entries/{entryID}/save")
     suspend fun saveEntry(@Path("entryID") entryID: Long): Response<Unit>
 
+    @POST("entries/{entryID}/share")
+    suspend fun shareEntry(@Path("entryID") entryID: Long): Response<ShareEntryResponse>
+
+    @DELETE("entries/{entryID}/share")
+    suspend fun unshareEntry(@Path("entryID") entryID: Long): Response<Unit>
+
     @GET("integrations/status")
     suspend fun integrationStatus(): Response<IntegrationStatus>
 

@@ -150,6 +150,8 @@ data class Account(
 
     suspend fun saveArticleExternally(articleID: String) = delegate.saveArticleExternally(articleID)
 
+    suspend fun createShareLink(articleID: String) = delegate.createShareLink(articleID)
+
     suspend fun searchFeed(url: String) = feedFinder.find(url)
 
     suspend fun addFeed(

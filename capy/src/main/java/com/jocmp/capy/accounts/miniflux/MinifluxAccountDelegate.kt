@@ -5,6 +5,7 @@ import com.jocmp.capy.AccountPreferences
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.Feed
 import com.jocmp.capy.accounts.AddFeedResult
+import com.jocmp.capy.accounts.minifluxShareURL
 import com.jocmp.capy.accounts.orThrow
 import com.jocmp.capy.accounts.willAutoDelete
 import com.jocmp.capy.accounts.withErrorHandling
@@ -152,6 +153,19 @@ internal class MinifluxAccountDelegate(
             }
         } catch (e: IOException) {
             Result.failure(e)
+        }
+    }
+
+    override suspend fun createShareLink(articleID: String): Result<String> {
+        return withErrorHandling {
+            val response = miniflux.shareEntry(articleID.toLong()).orThrow()
+            val shareCode = response.body()?.share_code?.takeIf { it.isNotBlank() }
+                ?: throw IOException("Missing share code")
+
+            minifluxShareURL(
+                apiBaseURL = preferences.url.get(),
+                shareCode = shareCode,
+            )
         }
     }
 

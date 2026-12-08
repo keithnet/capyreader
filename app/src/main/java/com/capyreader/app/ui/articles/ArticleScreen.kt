@@ -823,9 +823,11 @@ fun rememberArticleActions(viewModel: ArticleScreenViewModel): ArticleActions {
             star = viewModel::addStarAsync,
             unstar = viewModel::removeStarAsync,
             saveExternally = viewModel::saveArticleExternallyAsync,
+            createShareLink = viewModel::createShareLinkAsync,
             saveForLater = viewModel::saveForLater,
 
             showSaveForLater = viewModel.source.supportsReadLater,
+            showMinifluxShare = viewModel.source.supportsShareCode,
         )
     }
 }

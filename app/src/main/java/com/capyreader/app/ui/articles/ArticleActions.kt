@@ -12,6 +12,8 @@ data class ArticleActions(
     val markUnread: (articleID: String) -> Unit = {},
     val unstar: (articleID: String) -> Unit = {},
     val saveExternally: (articleID: String, onComplete: (Result<Unit>) -> Unit) -> Unit = { _, _ -> },
+    val createShareLink: (articleID: String, onComplete: (Result<String>) -> Unit) -> Unit = { _, _ -> },
     val saveForLater: (url: String, onComplete: (Result<Unit>) -> Unit) -> Unit = { _, _ -> },
     val showSaveForLater: Boolean = false,
+    val showMinifluxShare: Boolean = false,
 )

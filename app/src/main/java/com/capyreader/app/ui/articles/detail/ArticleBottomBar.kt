@@ -16,16 +16,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,11 +46,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.capyreader.app.R
 import com.capyreader.app.common.shareArticle
+import com.capyreader.app.common.shareLink
 import com.capyreader.app.ui.articles.FullContentLoadingIcon
+import com.capyreader.app.ui.articles.LocalArticleActions
+import com.capyreader.app.ui.components.LocalSnackbarHost
 import com.capyreader.app.ui.components.ToolbarTooltip
 import com.jocmp.capy.Article
 import com.jocmp.capy.Article.FullContentState.LOADED
 import com.jocmp.capy.Article.FullContentState.LOADING
+import kotlinx.coroutines.launch
 
 private val slideSpec = spring<IntOffset>(stiffness = 700f)
 
@@ -57,6 +70,26 @@ fun ArticleBottomBar(
     onSelectNext: () -> Unit,
 ) {
     val context = LocalContext.current
+    val articleActions = LocalArticleActions.current
+    val snackbar = LocalSnackbarHost.current
+    val scope = rememberCoroutineScope()
+    val shareFailedMessage = stringResource(R.string.article_share_miniflux_failure)
+    var isShareMenuOpen by remember { mutableStateOf(false) }
+    var isCreatingShareLink by remember { mutableStateOf(false) }
+
+    fun shareMinifluxLink() {
+        if (isCreatingShareLink) return
+        isCreatingShareLink = true
+        articleActions.createShareLink(article.id) { result ->
+            isCreatingShareLink = false
+            result.fold(
+                onSuccess = { url -> context.shareLink(url = url, title = article.title) },
+                onFailure = {
+                    scope.launch { snackbar.showSnackbar(shareFailedMessage) }
+                },
+            )
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -135,16 +168,56 @@ fun ArticleBottomBar(
                         }
                     }
                 }
-                ToolbarTooltip(
-                    positioning = TooltipAnchorPosition.Above,
-                    message = stringResource(R.string.article_share)
-                ) {
-                    IconButton(onClick = { context.shareArticle(article = article) }) {
-                        Icon(
-                            Icons.Rounded.Share,
-                            contentDescription = stringResource(R.string.article_share),
-                            modifier = Modifier.size(24.dp)
-                        )
+                Box {
+                    ToolbarTooltip(
+                        positioning = TooltipAnchorPosition.Above,
+                        message = stringResource(R.string.article_share)
+                    ) {
+                        IconButton(
+                            onClick = {
+                                if (articleActions.showMinifluxShare) {
+                                    isShareMenuOpen = true
+                                } else {
+                                    context.shareArticle(article = article)
+                                }
+                            }
+                        ) {
+                            Icon(
+                                Icons.Rounded.Share,
+                                contentDescription = stringResource(R.string.article_share),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    if (articleActions.showMinifluxShare) {
+                        DropdownMenu(
+                            expanded = isShareMenuOpen,
+                            onDismissRequest = { isShareMenuOpen = false },
+                        ) {
+                            if (article.url != null) {
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        Icon(Icons.Rounded.Share, contentDescription = null)
+                                    },
+                                    text = { Text(stringResource(R.string.article_share)) },
+                                    onClick = {
+                                        isShareMenuOpen = false
+                                        context.shareArticle(article = article)
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.Public, contentDescription = null)
+                                },
+                                text = { Text(stringResource(R.string.article_share_miniflux)) },
+                                enabled = !isCreatingShareLink,
+                                onClick = {
+                                    isShareMenuOpen = false
+                                    shareMinifluxLink()
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -24,3 +24,14 @@ fun withMinifluxPath(url: String): String {
         url.trimEnd('/') + "/v1/"
     }
 }
+
+internal fun minifluxShareURL(apiBaseURL: String, shareCode: String): String {
+    val trimmed = apiBaseURL.trimEnd('/')
+    val root = if (trimmed.endsWith("/v1")) {
+        trimmed.removeSuffix("/v1")
+    } else {
+        trimmed
+    }.trimEnd('/')
+
+    return "$root/share/$shareCode"
+}

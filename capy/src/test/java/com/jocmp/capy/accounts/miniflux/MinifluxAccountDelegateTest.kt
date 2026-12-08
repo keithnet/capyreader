@@ -26,6 +26,7 @@ import com.jocmp.minifluxclient.Feed
 import com.jocmp.minifluxclient.Icon
 import com.jocmp.minifluxclient.IconData
 import com.jocmp.minifluxclient.Miniflux
+import com.jocmp.minifluxclient.ShareEntryResponse
 import com.jocmp.minifluxclient.UpdateEntriesRequest
 import com.jocmp.minifluxclient.UpdateFeedRequest
 import com.jocmp.capy.logging.CapyLog
@@ -710,5 +711,32 @@ class MinifluxAccountDelegateTest {
             expected = emptyList(),
             actual = database.saved_searchesQueries.articlesBySavedSearchID("news").executeAsList(),
         )
+    }
+
+    @Test
+    fun createShareLink_buildsPublicShareURL() = runTest {
+        val preferences = AccountPreferences(InMemoryDataStore())
+        preferences.url.set("https://reader.example.org/miniflux/v1/")
+        delegate = MinifluxAccountDelegate(database, miniflux, preferences)
+
+        coEvery { miniflux.shareEntry(42L) } returns Response.success(
+            ShareEntryResponse(share_code = "abc123def")
+        )
+
+        val result = delegate.createShareLink("42")
+
+        assertEquals(
+            expected = Result.success("https://reader.example.org/miniflux/share/abc123def"),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun createShareLink_returnsFailureOnHttpError() = runTest {
+        coEvery { miniflux.shareEntry(42L) } returns Response.error(500, "Server error".toResponseBody())
+
+        val result = delegate.createShareLink("42")
+
+        assertTrue(result.isFailure)
     }
 }
