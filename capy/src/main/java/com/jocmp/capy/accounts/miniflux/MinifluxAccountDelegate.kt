@@ -457,11 +457,13 @@ internal class MinifluxAccountDelegate(
     private fun saveEntries(entries: List<Entry>, cutoffDate: ZonedDateTime?) {
         database.transactionWithErrorHandling {
             entries.forEach { entry ->
+                val articleID = entry.id.toString()
                 val updated = TimeHelpers.nowUTC()
                 val publishedAt = entry.published_at.toDateTime?.toEpochSecond() ?: updated.toEpochSecond()
                 val read = entry.status == EntryStatus.READ
 
-                val skip = willAutoDelete(
+                val skip = database.willAutoDelete(
+                    articleID = articleID,
                     publishedAt = publishedAt,
                     read = read,
                     starred = entry.starred,
@@ -472,7 +474,6 @@ internal class MinifluxAccountDelegate(
                     return@forEach
                 }
 
-                val articleID = entry.id.toString()
                 val imageURL = MinifluxEnclosureParsing.parsedImageURL(entry)
                 val enclosures = entry.enclosures.orEmpty()
 
