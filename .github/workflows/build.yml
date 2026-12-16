@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional tag name to publish a GitHub Release (leave blank to only upload workflow artifact)"
+        description: "Optional tag name for the GitHub Release (defaults to debug-latest)"
         required: false
         type: string
 
@@ -44,7 +44,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -59,7 +59,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ${{ inputs.release_tag }}
+          tag_name: ${{ inputs.release_tag || 'debug-latest' }}
           generate_release_notes: true
           prerelease: true
           files: app-free-debug.apk
