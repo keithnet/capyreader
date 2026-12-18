@@ -31,8 +31,8 @@ android {
         applicationId = "com.capyreader.app"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1217
-        versionName = "2026.11.1217"
+        versionCode = 1219
+        versionName = "2026.12.1219"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

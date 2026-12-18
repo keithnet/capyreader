@@ -577,7 +577,6 @@ fun ArticleScreen(
                             isFeedListPinned = isFeedListPinned
                         ),
                         modifier = Modifier
-                            .nestedScroll(scrollBehavior.nestedScrollConnection)
                             .nestedScroll(object : NestedScrollConnection {
                                 override fun onPostScroll(
                                     consumed: Offset,
@@ -687,6 +686,8 @@ fun ArticleScreen(
                                             onSelect = { article ->
                                                 selectArticle(article)
                                             },
+                                            // Inside the refresh boxes so their pull isn't counted as content scroll
+                                            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                                         )
                                     }
                                 }
