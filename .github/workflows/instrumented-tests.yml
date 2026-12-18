@@ -1,9 +1,7 @@
 name: Instrumented Tests
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 concurrency:
   group: instrumented-tests-${{ github.ref }}
