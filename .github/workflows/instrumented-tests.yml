@@ -57,3 +57,24 @@ jobs:
           emulator-options: -no-snapshot-save ${{ env.EMULATOR_OPTIONS }}
           disable-animations: true
           script: ./gradlew :app:connectedFreeDebugAndroidTest --build-cache
+      - name: Print failed instrumented tests
+        if: failure()
+        run: |
+          python3 - <<'EOF'
+          import glob, xml.etree.ElementTree as ET
+          for path in sorted(glob.glob("app/build/outputs/androidTest-results/connected/**/TEST-*.xml", recursive=True)):
+              root = ET.parse(path).getroot()
+              for tc in root.findall("testcase"):
+                  for fail in tc.findall("failure") + tc.findall("error"):
+                      cls = tc.attrib.get("classname", "")
+                      name = tc.attrib.get("name", "")
+                      print(f"FAILED: {cls}.{name}")
+                      print(fail.text or fail.attrib.get("message", ""))
+                      print("-" * 60)
+          EOF
+      - name: Upload instrumented test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-report
+          path: app/build/reports/androidTests/connected/debug/flavors/free/
