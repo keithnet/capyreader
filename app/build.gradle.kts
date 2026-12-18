@@ -38,6 +38,7 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+        versionNameSuffix = "-fork"
     }
 
     testOptions {
