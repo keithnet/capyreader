@@ -25,7 +25,7 @@ import com.jocmp.capy.persistence.TaggingRecords
 import com.jocmp.minifluxclient.CreateCategoryRequest
 import com.jocmp.minifluxclient.CreateFeedRequest
 import com.jocmp.minifluxclient.Entry
-import com.jocmp.minifluxclient.EntryResultSet
+import com.jocmp.minifluxclient.EntryIDResultSet
 import com.jocmp.minifluxclient.EntryStatus
 import com.jocmp.minifluxclient.Miniflux
 import com.jocmp.minifluxclient.UpdateCategoryRequest
@@ -39,7 +39,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import okio.IOException
 import retrofit2.HttpException
-import retrofit2.Response
 import java.time.ZonedDateTime
 import kotlin.time.Duration.Companion.minutes
 import com.jocmp.minifluxclient.Feed as MinifluxFeed
@@ -60,6 +59,7 @@ internal class MinifluxAccountDelegate(
 
         return try {
             refreshIntegrationStatus()
+            refreshServerVersion()
             refreshFeeds()
             refreshArticles(cutoffDate = cutoffDate)
             preferences.touchLastRefreshedAt(startedAt)
@@ -312,6 +312,19 @@ internal class MinifluxAccountDelegate(
         }
     }
 
+    /** Checked on every refresh so a server upgrade is noticed. On failure, the stored version stays. */
+    private suspend fun refreshServerVersion() {
+        try {
+            val response = miniflux.version()
+            val version = response.body()?.version
+            if (response.isSuccessful && version != null) {
+                preferences.serverVersion.set(version)
+            }
+        } catch (e: Exception) {
+            CapyLog.warn("refresh_server_version", mapOf("error" to e.message))
+        }
+    }
+
     private suspend fun refreshFeeds() {
         val feeds = miniflux.feeds().orThrow().body() ?: return
 
@@ -327,63 +340,141 @@ internal class MinifluxAccountDelegate(
             feeds.forEach { feed ->
                 upsertFeed(feed, icons)
             }
+
+            cleanUpTaggings(feeds)
         }
 
         val feedsToKeep = feeds.map { it.id.toString() }
         database.feedsQueries.deleteAllExcept(feedsToKeep)
     }
 
+    private fun cleanUpTaggings(feeds: List<MinifluxFeed>) {
+        val excludedIDs = feeds.mapNotNull { feed ->
+            feed.category?.let { taggingID(feed.id.toString(), it.id) }
+        }
+
+        taggingRecords.deleteOrphaned(excludedIDs = excludedIDs)
+    }
+
     private suspend fun refreshArticles(cutoffDate: ZonedDateTime? = null) = coroutineScope {
         val starred = async { refreshStarredEntries() }
         val unread = async { refreshUnreadEntries() }
-        val statusEntries = starred.await() + unread.await()
-        val statusIDs = statusEntries.map { it.id.toString() }
+        val starredResult = starred.await()
+        val unreadResult = unread.await()
+        val statusIDs = starredResult.ids + unreadResult.ids
         fetchAllEntries(cutoffDate = cutoffDate)
         fetchMissingEntries(statusIDs = statusIDs, cutoffDate = cutoffDate)
-        syncEntryTags(statusEntries)
+        syncEntryTags(starredResult.entries + unreadResult.entries)
         savedSearchRecords.deleteUnused()
     }
 
-    private suspend fun refreshStarredEntries(): List<Entry> {
-        val entries = fetchAllEntryPages { offset ->
-            miniflux.entries(starred = true, limit = MAX_ENTRY_LIMIT, offset = offset)
-        }
+    private suspend fun refreshStarredEntries(): StatusIDsResult {
+        val result = fetchEntryIDs(starred = true)
 
-        articleRecords.markAllStarred(articleIDs = entries.map { it.id.toString() })
+        articleRecords.markAllStarred(articleIDs = result.ids)
 
-        return entries
+        return result
     }
 
-    private suspend fun refreshUnreadEntries(): List<Entry> {
-        val entries = fetchAllEntryPages { offset ->
-            miniflux.entries(
-                status = EntryStatus.UNREAD.value,
+    private suspend fun refreshUnreadEntries(): StatusIDsResult {
+        val result = fetchEntryIDs(status = EntryStatus.UNREAD.value)
+
+        articleRecords.markAllUnread(articleIDs = result.ids)
+
+        return result
+    }
+
+    /**
+     * Uses `/v1/entries/ids` on 2.3.2+. Otherwise, or when the endpoint is missing or the set
+     * keeps changing mid-scan, pages full entries by ID instead (which also provides entry tags).
+     */
+    private suspend fun fetchEntryIDs(status: String? = null, starred: Boolean? = null): StatusIDsResult {
+        if (MinifluxVersion.supportsEntryIDs(preferences.serverVersion.get())) {
+            repeat(ENTRY_ID_SCAN_ATTEMPTS) {
+                scanEntryIDs(status = status, starred = starred)?.let { return StatusIDsResult(ids = it) }
+            }
+        }
+
+        return pageEntryIDs(status = status, starred = starred)
+    }
+
+    /** Null when the endpoint fails, or when `total` changed and offset paging may have skipped IDs. */
+    private suspend fun scanEntryIDs(status: String?, starred: Boolean?): List<String>? {
+        val firstPage = fetchEntryIDPage(status = status, starred = starred, offset = 0) ?: return null
+        val ids = firstPage.entry_ids.orEmpty().toMutableList()
+
+        while (ids.size < firstPage.total) {
+            val page = fetchEntryIDPage(status = status, starred = starred, offset = ids.size) ?: return null
+            if (page.total != firstPage.total) {
+                return null
+            }
+            val pageIDs = page.entry_ids.orEmpty()
+            if (pageIDs.isEmpty()) {
+                break
+            }
+            ids.addAll(pageIDs)
+        }
+
+        return ids.map { it.toString() }
+    }
+
+    /** Null on any failure but 401, so a proxy or server that rejects the endpoint falls back. */
+    private suspend fun fetchEntryIDPage(status: String?, starred: Boolean?, offset: Int): EntryIDResultSet? {
+        val response = miniflux.entryIDs(
+            status = status,
+            starred = starred,
+            limit = MAX_ENTRY_ID_LIMIT,
+            offset = offset,
+        )
+
+        if (!response.isSuccessful && response.code() != 401) {
+            return null
+        }
+
+        return response.orThrow().body()
+    }
+
+    /**
+     * Keyset paging, since offset paging skips entries when the filtered set shrinks mid-scan.
+     * Stops when a page doesn't move past the cursor, in case the server ignores `after_entry_id`.
+     */
+    private suspend fun pageEntryIDs(status: String?, starred: Boolean?): StatusIDsResult {
+        val entries = mutableListOf<Entry>()
+        var cursor: Long? = null
+
+        while (true) {
+            val page = miniflux.entries(
+                status = status,
+                starred = starred,
                 limit = MAX_ENTRY_LIMIT,
-                offset = offset
-            )
-        }
+                order = "id",
+                direction = "asc",
+                afterEntryId = cursor,
+            ).orThrow().body() ?: break
 
-        articleRecords.markAllUnread(articleIDs = entries.map { it.id.toString() })
+            val pageMax = page.entries.maxOfOrNull { it.id }
+            if (pageMax == null || (cursor != null && pageMax <= cursor)) {
+                break
+            }
 
-        return entries
-    }
-
-    private suspend fun fetchAllEntryPages(
-        fetch: suspend (offset: Int) -> Response<EntryResultSet>
-    ): List<Entry> {
-        val firstPage = fetch(0).orThrow().body() ?: return emptyList()
-        val entries = firstPage.entries.toMutableList()
-
-        var offset = MAX_ENTRY_LIMIT
-        while (entries.size < firstPage.total) {
-            val page = fetch(offset).orThrow().body() ?: break
-            if (page.entries.isEmpty()) break
             entries.addAll(page.entries)
-            offset += MAX_ENTRY_LIMIT
+
+            if (page.entries.size >= page.total) {
+                break
+            }
+            cursor = pageMax
         }
 
-        return entries
+        return StatusIDsResult(
+            ids = entries.map { it.id.toString() },
+            entries = entries,
+        )
     }
+
+    private data class StatusIDsResult(
+        val ids: List<String>,
+        val entries: List<Entry> = emptyList(),
+    )
 
     private suspend fun fetchAllEntries(cutoffDate: ZonedDateTime?) = coroutineScope {
         val changedAfter = preferences.lastRefreshedAt.get()
@@ -621,6 +712,8 @@ internal class MinifluxAccountDelegate(
 
     companion object {
         const val MAX_ENTRY_LIMIT = 250
+        private const val MAX_ENTRY_ID_LIMIT = 10_000
+        private const val ENTRY_ID_SCAN_ATTEMPTS = 3
         private const val MAX_CONCURRENT_FETCHES = 4
         private val CHANGED_AFTER_OVERLAP = 5.minutes
     }

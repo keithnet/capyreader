@@ -70,9 +70,12 @@ jobs:
                       print(fail.text or fail.attrib.get("message", ""))
                       print("-" * 60)
           EOF
-      - name: Upload instrumented test report
+      - name: Upload test report
+        uses: actions/upload-artifact@v7
         if: failure()
-        uses: actions/upload-artifact@v4
         with:
-          name: android-test-report
-          path: app/build/reports/androidTests/connected/debug/flavors/free/
+          name: instrumented-test-report
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: ignore
