@@ -67,6 +67,7 @@ class ByToday(private val database: Database) {
             afterArticleID = afterArticleID,
             beforeArticleID = beforeArticleID,
             publishedSince = mapTodayStartDate(since),
+            publishedBefore = null,
             newestFirst = isNewestFirst(sortOrder),
             query = query,
         )
@@ -85,7 +86,8 @@ class ByToday(private val database: Database) {
             query = query,
             lastReadAt = mapLastRead(read, since),
             lastUnstarredAt = mapLastUnstarred(starred, since),
-            publishedSince = mapTodayStartDate(since)
+            publishedSince = mapTodayStartDate(since),
+            publishedBefore = null,
         )
     }
 
@@ -113,6 +115,7 @@ class ByToday(private val database: Database) {
             starred,
             mapLastUnstarred(starred, since),
             publishedSince,
+            null,
             query,
         ).executeAsOneOrNull()
 
@@ -123,6 +126,7 @@ class ByToday(private val database: Database) {
             starred,
             mapLastUnstarred(starred, since),
             publishedSince,
+            null,
             query,
         ).executeAsOneOrNull()
 
@@ -145,6 +149,7 @@ class ByToday(private val database: Database) {
             starred = starred,
             lastUnstarredAt = mapLastUnstarred(starred, since),
             publishedSince = mapTodayStartDate(since),
+            publishedBefore = null,
             query = query,
         ).executeAsOneOrNull() ?: return null
 
