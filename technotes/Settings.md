@@ -68,6 +68,7 @@ Grouped by where the setting takes effect.
   - Layout: live preview, font size, feed name, feed icons, summary, shorten titles, image preview, unread badges (count, dot, or hide; per-feed and per-saved-search toggles live in each item's menu and apply to dots only)
   - Gestures: swipe right, swipe left, swipe up, back navigation, mark as read on scroll
   - Mark All As Read: confirm, after read all
+  - Date search folders: toggle Today and preset/custom date ranges, add/remove custom rolling folders (see `technotes/Date Search Folders.md`)
   - Filters (local)
 - **Reader**
   - Text and Title: the same typography controls as the reader's style sheet

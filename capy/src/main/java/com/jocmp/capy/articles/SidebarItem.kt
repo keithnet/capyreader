@@ -3,6 +3,7 @@ package com.jocmp.capy.articles
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.ArticleStatus
 import com.jocmp.capy.Countable
+import com.jocmp.capy.DateSearchFolder
 import com.jocmp.capy.Feed
 import com.jocmp.capy.Folder
 import com.jocmp.capy.SavedSearch
@@ -15,6 +16,8 @@ class SidebarItem(
     companion object {
         fun buildList(
             status: ArticleStatus = ArticleStatus.ALL,
+            showToday: Boolean = true,
+            dateSearchFolders: List<DateSearchFolder> = emptyList(),
             readLaterFeed: Feed? = null,
             savedSearches: List<SavedSearch> = emptyList(),
             folders: List<Folder> = emptyList(),
@@ -23,7 +26,12 @@ class SidebarItem(
             val items = mutableListOf<SidebarItem>()
 
             items += articlesItem()
-            items += todayItem()
+            if (showToday) {
+                items += todayItem()
+            }
+            dateSearchFolders.filter { it.enabled }.forEach { folder ->
+                items += dateRangeItem(folder)
+            }
 
             if (readLaterFeed != null && readLaterFeed.hasCount(status)) {
                 items += feedItem(feedID = readLaterFeed.id, folderTitle = null)
@@ -56,6 +64,17 @@ class SidebarItem(
         private fun todayItem() = SidebarItem(
             toFilter = { ArticleFilter.Today(it) },
             isSelected = { it is ArticleFilter.Today },
+        )
+
+        private fun dateRangeItem(folder: DateSearchFolder) = SidebarItem(
+            toFilter = {
+                ArticleFilter.DateRange(
+                    folderID = folder.id,
+                    range = folder.range,
+                    dateRangeStatus = it,
+                )
+            },
+            isSelected = { it is ArticleFilter.DateRange && it.folderID == folder.id },
         )
 
         private fun articlesItem() = SidebarItem(

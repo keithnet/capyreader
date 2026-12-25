@@ -24,6 +24,10 @@ sealed class ArticleFilter(open val status: ArticleStatus) {
         return this is Today
     }
 
+    fun isDateRangeSelected(folder: DateSearchFolder): Boolean {
+        return this is DateRange && this.folderID == folder.id
+    }
+
     fun withStatus(status: ArticleStatus): ArticleFilter {
         return when (this) {
             is Articles -> copy(articleStatus = status)
@@ -31,6 +35,7 @@ sealed class ArticleFilter(open val status: ArticleStatus) {
             is Folders -> copy(folderStatus = status)
             is SavedSearches -> copy(savedSearchStatus = status)
             is Today -> copy(todayStatus = status)
+            is DateRange -> copy(dateRangeStatus = status)
         }
     }
 
@@ -67,6 +72,16 @@ sealed class ArticleFilter(open val status: ArticleStatus) {
     data class Today(val todayStatus: ArticleStatus) : ArticleFilter(todayStatus) {
         override val status: ArticleStatus
             get() = todayStatus
+    }
+
+    @Serializable
+    data class DateRange(
+        val folderID: String,
+        val range: com.jocmp.capy.DateRange,
+        val dateRangeStatus: ArticleStatus,
+    ) : ArticleFilter(dateRangeStatus) {
+        override val status: ArticleStatus
+            get() = dateRangeStatus
     }
 
     companion object {

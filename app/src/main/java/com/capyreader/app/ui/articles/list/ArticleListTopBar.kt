@@ -18,6 +18,7 @@ import com.capyreader.app.ui.articles.FilterAppBarTitle
 import com.capyreader.app.ui.articles.listPaneInsets
 import com.capyreader.app.ui.components.ArticleSearch
 import com.jocmp.capy.ArticleFilter
+import com.jocmp.capy.DateSearchFolder
 import com.jocmp.capy.Feed
 import com.jocmp.capy.Folder
 import com.jocmp.capy.SavedSearch
@@ -35,6 +36,7 @@ fun ArticleListTopBar(
     currentFeed: Feed?,
     feeds: List<Feed>,
     savedSearches: List<SavedSearch>,
+    dateSearchFolders: List<DateSearchFolder> = emptyList(),
     folders: List<Folder>,
     source: Source,
     showDrawerButton: Boolean = true,
@@ -51,6 +53,7 @@ fun ArticleListTopBar(
                 allFeeds = feeds,
                 allFolders = folders,
                 allSavedSearches = savedSearches,
+                allDateSearchFolders = dateSearchFolders,
                 onRequestJumpToTop = onRequestJumpToTop
             )
         },

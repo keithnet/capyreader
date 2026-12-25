@@ -16,7 +16,9 @@ import com.jocmp.capy.common.toDateTimeFromSeconds
 import com.jocmp.capy.common.transactionWithErrorHandling
 import com.jocmp.capy.common.withIOContext
 import com.jocmp.capy.db.Database
+import com.jocmp.capy.DateRange
 import com.jocmp.capy.persistence.articles.ByArticleStatus
+import com.jocmp.capy.persistence.articles.ByDateRange
 import com.jocmp.capy.persistence.articles.ByFeed
 import com.jocmp.capy.persistence.articles.BySavedSearch
 import com.jocmp.capy.persistence.articles.ByToday
@@ -33,6 +35,7 @@ class ArticleRecords(
     val byFeed = ByFeed(database)
     val bySavedSearch = BySavedSearch(database)
     val byToday = ByToday(database)
+    val byDateRange = ByDateRange(database)
 
     suspend fun find(articleID: String): Article? = withIOContext {
         database.articlesQueries.findBy(
@@ -314,6 +317,13 @@ class ArticleRecords(
                 query = query,
                 since = null
             )
+
+            is ArticleFilter.DateRange -> byDateRange.count(
+                range = filter.range,
+                status = filter.status,
+                query = query,
+                since = null
+            )
         }
 
         return count.asFlow().mapToOneOrDefault(0L, Dispatchers.IO)
@@ -321,6 +331,15 @@ class ArticleRecords(
 
     suspend fun countToday(status: ArticleStatus): Long = withIOContext {
         byToday.count(
+            status = status,
+            query = null,
+            since = null
+        ).executeAsOneOrNull() ?: 0L
+    }
+
+    suspend fun countDateRange(range: DateRange, status: ArticleStatus): Long = withIOContext {
+        byDateRange.count(
+            range = range,
             status = status,
             query = null,
             since = null
@@ -396,6 +415,15 @@ class ArticleRecords(
                 articleID = articleID,
                 query = query,
             )
+
+            is ArticleFilter.DateRange -> byDateRange.neighbors(
+                range = filter.range,
+                status = filter.status,
+                sortOrder = sortOrder,
+                since = since,
+                articleID = articleID,
+                query = query,
+            )
         }
     }
 
@@ -451,6 +479,15 @@ class ArticleRecords(
                 articleID = articleID,
                 query = query,
             )
+
+            is ArticleFilter.DateRange -> byDateRange.position(
+                range = filter.range,
+                status = filter.status,
+                sortOrder = sortOrder,
+                since = since,
+                articleID = articleID,
+                query = query,
+            )
         }
     }
 
@@ -499,6 +536,15 @@ class ArticleRecords(
 
             is ArticleFilter.Today -> byToday.unreadArticleIDs(
                 filter.status,
+                range = range,
+                sortOrder = sortOrder,
+                query = query,
+                since = since,
+            )
+
+            is ArticleFilter.DateRange -> byDateRange.unreadArticleIDs(
+                dateRange = filter.range,
+                status = filter.status,
                 range = range,
                 sortOrder = sortOrder,
                 query = query,

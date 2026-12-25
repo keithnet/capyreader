@@ -101,6 +101,7 @@ import com.capyreader.app.ui.rememberLocalConnectivity
 import com.jocmp.capy.Article
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.ArticleStatus
+import com.jocmp.capy.DateSearchFolder
 import com.jocmp.capy.Feed
 import com.jocmp.capy.Folder
 import com.jocmp.capy.MarkRead
@@ -140,6 +141,10 @@ fun ArticleScreen(
     val allSavedSearches by viewModel.allSavedSearches.collectAsStateWithLifecycle(initialValue = emptyList())
     val statusCount by viewModel.statusCount.collectAsStateWithLifecycle(initialValue = 0)
     val todayCount by viewModel.todayCount.collectAsStateWithLifecycle(initialValue = 0)
+    val showTodayFolder by viewModel.showTodayFolder.collectAsStateWithLifecycle()
+    val allDateSearchFolders by viewModel.allDateSearchFolders.collectAsStateWithLifecycle()
+    val dateSearchFolders by viewModel.dateSearchFolders.collectAsStateWithLifecycle(initialValue = emptyList())
+    val dateSearchFolderCounts by viewModel.dateSearchFolderCounts.collectAsStateWithLifecycle(initialValue = emptyMap())
     val unreadCount by viewModel.unreadCount.collectAsStateWithLifecycle(initialValue = 0L)
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle("")
@@ -479,6 +484,10 @@ fun ArticleScreen(
             openDrawerSelection { viewModel.selectToday() }
         }
 
+        val selectDateSearchFolder = { folder: DateSearchFolder ->
+            openDrawerSelection { viewModel.selectDateSearchFolder(folder) }
+        }
+
         val onTogglePin: (() -> Unit)? = if (canPin) {
             {
                 if (isFeedListPinned) {
@@ -498,7 +507,7 @@ fun ArticleScreen(
         // when pinned. Keyed on the data so the lambda is recreated only when its contents change.
         val drawerContent: @Composable () -> Unit = remember(
             folders, feeds, readLaterFeed, savedSearches, filter,
-            statusCount, todayCount, refreshAllState,
+            statusCount, todayCount, showTodayFolder, dateSearchFolders, dateSearchFolderCounts, refreshAllState,
             badgeStyle, feedActions, folderActions, savedSearchActions,
             isFeedListPinned, canPin, singlePane, paneExpansion,
         ) {
@@ -530,6 +539,7 @@ fun ArticleScreen(
                         },
                         onFilterSelect = selectFilter,
                         onSelectToday = { selectToday() },
+                        onSelectDateSearchFolder = selectDateSearchFolder,
                         refreshState = refreshAllState,
                         onRefresh = {
                             refreshAll()
@@ -537,6 +547,9 @@ fun ArticleScreen(
                         filter = filter,
                         statusCount = statusCount,
                         todayCount = todayCount,
+                        showToday = showTodayFolder,
+                        dateSearchFolders = dateSearchFolders,
+                        dateSearchFolderCounts = dateSearchFolderCounts,
                         isPinned = isFeedListPinned,
                         onTogglePin = onTogglePin,
                     )
@@ -606,6 +619,7 @@ fun ArticleScreen(
                                 currentFeed = currentFeed,
                                 feeds = allFeeds,
                                 savedSearches = allSavedSearches,
+                                dateSearchFolders = allDateSearchFolders,
                                 folders = allFolders,
                                 source = viewModel.source,
                                 showDrawerButton = !isFeedListPinned,

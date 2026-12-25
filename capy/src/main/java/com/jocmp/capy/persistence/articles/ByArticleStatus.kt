@@ -32,6 +32,7 @@ class ByArticleStatus(private val database: Database) {
                 lastReadAt = mapLastRead(read, since),
                 lastUnstarredAt = mapLastUnstarred(starred, since),
                 publishedSince = null,
+                publishedBefore = null,
                 query = query,
                 mapper = ::listMapper
             )
@@ -44,6 +45,7 @@ class ByArticleStatus(private val database: Database) {
                 lastReadAt = mapLastRead(read, since),
                 lastUnstarredAt = mapLastUnstarred(starred, since),
                 publishedSince = null,
+                publishedBefore = null,
                 query = query,
                 mapper = ::listMapper
             )
@@ -64,6 +66,7 @@ class ByArticleStatus(private val database: Database) {
             afterArticleID = afterArticleID,
             beforeArticleID = beforeArticleID,
             publishedSince = null,
+            publishedBefore = null,
             newestFirst = isNewestFirst(sortOrder),
             query = query,
         )
@@ -93,6 +96,7 @@ class ByArticleStatus(private val database: Database) {
             starred,
             mapLastUnstarred(starred, since),
             publishedSince,
+            null,
             query,
         ).executeAsOneOrNull()
 
@@ -103,6 +107,7 @@ class ByArticleStatus(private val database: Database) {
             starred,
             mapLastUnstarred(starred, since),
             publishedSince,
+            null,
             query,
         ).executeAsOneOrNull()
 
@@ -126,6 +131,7 @@ class ByArticleStatus(private val database: Database) {
             starred = starred,
             lastUnstarredAt = mapLastUnstarred(starred, since),
             publishedSince = publishedSince,
+            publishedBefore = null,
             query = query,
         ).executeAsOneOrNull() ?: return null
 
@@ -156,7 +162,8 @@ class ByArticleStatus(private val database: Database) {
             query = query,
             lastReadAt = mapLastRead(read, since),
             lastUnstarredAt = mapLastUnstarred(starred, since),
-            publishedSince = null
+            publishedSince = null,
+            publishedBefore = null,
         )
     }
 }

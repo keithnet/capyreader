@@ -53,6 +53,7 @@ import com.capyreader.app.ui.components.FormSection
 import com.capyreader.app.ui.components.LabelStyle
 import com.capyreader.app.ui.components.TextSwitch
 import com.capyreader.app.ui.settings.PreferenceSelect
+import com.capyreader.app.ui.settings.datefolders.DateFoldersItem
 import com.capyreader.app.ui.settings.filters.FilterKeywords
 import com.capyreader.app.ui.settings.filters.FiltersItem
 import com.capyreader.app.ui.settings.filters.LocalFilterKeywords
@@ -270,6 +271,21 @@ fun MarkAllReadPositionRow(viewModel: GeneralSettingsViewModel = koinViewModel()
         optionText = {
             stringResource(id = it.translationKey)
         }
+    )
+}
+
+@Composable
+fun DateSearchFoldersRow(viewModel: GeneralSettingsViewModel = koinViewModel()) {
+    val showToday by viewModel.showTodayFolder.collectAsStateWithLifecycle()
+    val folders by viewModel.dateSearchFolders.collectAsStateWithLifecycle()
+
+    DateFoldersItem(
+        showToday = showToday,
+        folders = folders,
+        onToggleToday = viewModel::updateShowTodayFolder,
+        onToggleFolder = viewModel::toggleDateSearchFolder,
+        onAddFolder = viewModel::addDateSearchFolder,
+        onRemoveFolder = viewModel::removeDateSearchFolder,
     )
 }
 

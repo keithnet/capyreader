@@ -32,6 +32,7 @@ class ByToday(private val database: Database) {
                 lastReadAt = mapLastRead(read, since),
                 lastUnstarredAt = mapLastUnstarred(starred, since),
                 publishedSince = mapTodayStartDate(since),
+                publishedBefore = null,
                 query = query,
                 mapper = ::listMapper
             )
@@ -44,6 +45,7 @@ class ByToday(private val database: Database) {
                 lastReadAt = mapLastRead(read, since),
                 lastUnstarredAt = mapLastUnstarred(starred, since),
                 publishedSince = mapTodayStartDate(since),
+                publishedBefore = null,
                 query = query,
                 mapper = ::listMapper
             )

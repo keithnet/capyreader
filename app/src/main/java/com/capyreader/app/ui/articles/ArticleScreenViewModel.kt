@@ -40,6 +40,8 @@ import com.jocmp.capy.common.launchIO
 import com.jocmp.capy.common.launchUI
 import com.jocmp.capy.common.withIOContext
 import com.jocmp.capy.common.withUIContext
+import com.jocmp.capy.DateSearchFolder
+import com.jocmp.capy.countDateRange
 import com.jocmp.capy.countToday
 import com.jocmp.capy.logging.CapyLog
 import kotlinx.coroutines.CoroutineDispatcher
@@ -249,19 +251,33 @@ class ArticleScreenViewModel(
         }
     }
 
+    val showTodayFolder: StateFlow<Boolean> = appPreferences.showTodayFolder.stateIn(viewModelScope)
+
+    val allDateSearchFolders: StateFlow<List<DateSearchFolder>> =
+        appPreferences.dateSearchFolders.stateIn(viewModelScope)
+
+    val dateSearchFolders: Flow<List<DateSearchFolder>> = allDateSearchFolders.map { folders ->
+        folders.filter { it.enabled }
+    }
+
     private val sidebar: Flow<List<SidebarItem>> = combine(
+        showTodayFolder,
+        dateSearchFolders,
         readLaterFeed,
         savedSearches,
         folders,
         topLevelFeeds,
         filter,
-    ) { readLater, searches, folders, feeds, filter ->
+    ) { args ->
+        @Suppress("UNCHECKED_CAST")
         SidebarItem.buildList(
-            status = filter.status,
-            readLaterFeed = readLater,
-            savedSearches = searches,
-            folders = folders,
-            feeds = feeds,
+            status = (args[6] as ArticleFilter).status,
+            showToday = args[0] as Boolean,
+            dateSearchFolders = args[1] as List<DateSearchFolder>,
+            readLaterFeed = args[2] as Feed?,
+            savedSearches = args[3] as List<SavedSearch>,
+            folders = args[4] as List<Folder>,
+            feeds = args[5] as List<Feed>,
         )
     }.flowOn(computeDispatcher)
 
@@ -315,6 +331,17 @@ class ArticleScreenViewModel(
 
     val todayCount: Flow<Long> = _counts.combine(filter) { _, filter ->
         account.countToday(countableStatus(filter))
+    }
+
+    val dateSearchFolderCounts: Flow<Map<String, Long>> = combine(
+        _counts,
+        filter,
+        dateSearchFolders,
+    ) { _, filter, folders ->
+        val status = countableStatus(filter)
+        folders.associate { folder ->
+            folder.id to account.countDateRange(folder.range, status)
+        }
     }
 
     val unreadCount: Flow<Long> = combine(
@@ -385,6 +412,16 @@ class ArticleScreenViewModel(
 
     fun selectToday() {
         updateFilter(ArticleFilter.Today(todayStatus = currentStatus))
+    }
+
+    fun selectDateSearchFolder(folder: DateSearchFolder) {
+        updateFilter(
+            ArticleFilter.DateRange(
+                folderID = folder.id,
+                range = folder.range,
+                dateRangeStatus = currentStatus,
+            )
+        )
     }
 
     fun selectStatus(status: ArticleStatus) {

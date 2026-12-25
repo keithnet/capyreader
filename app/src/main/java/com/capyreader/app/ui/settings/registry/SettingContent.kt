@@ -14,6 +14,7 @@ import com.capyreader.app.ui.settings.panels.ClearArticlesRow
 import com.capyreader.app.ui.settings.panels.ConfirmMarkAllReadRow
 import com.capyreader.app.ui.settings.panels.CrashLogsRow
 import com.capyreader.app.ui.settings.panels.CrashReportingRow
+import com.capyreader.app.ui.settings.panels.DateSearchFoldersRow
 import com.capyreader.app.ui.settings.panels.EInkScrollbarRow
 import com.capyreader.app.ui.settings.panels.FiltersRow
 import com.capyreader.app.ui.settings.panels.FullWidthMediaCaptionsRow
@@ -91,6 +92,7 @@ fun SettingContent(
         Setting.CONFIRM_MARK_ALL_READ -> ConfirmMarkAllReadRow()
         Setting.AFTER_READ_ALL -> AfterReadAllRow()
         Setting.MARK_ALL_READ_POSITION -> MarkAllReadPositionRow()
+        Setting.DATE_SEARCH_FOLDERS -> DateSearchFoldersRow()
         Setting.FILTERS -> FiltersRow()
         Setting.UNREAD_BADGES -> UnreadBadgesRow()
         Setting.READER_STYLE -> ReaderStyleRow()

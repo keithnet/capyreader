@@ -12,9 +12,12 @@ import com.capyreader.app.refresher.RefreshScheduler
 import com.capyreader.app.ui.articles.MarkReadPosition
 import com.jocmp.capy.Account
 import com.jocmp.capy.ArticleStatus
+import com.jocmp.capy.DateRange
+import com.jocmp.capy.DateSearchFolder
 import com.jocmp.capy.accounts.AutoDelete
 import com.jocmp.capy.articles.SortOrder
 import com.jocmp.capy.preferences.getAndSet
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -69,6 +72,43 @@ class GeneralSettingsViewModel(
         .preferences
         .filterKeywords
         .stateIn(viewModelScope)
+
+    val showTodayFolder = appPreferences
+        .showTodayFolder
+        .stateIn(viewModelScope)
+
+    val dateSearchFolders = appPreferences
+        .dateSearchFolders
+        .stateIn(viewModelScope)
+
+    fun updateShowTodayFolder(show: Boolean) {
+        appPreferences.showTodayFolder.set(show)
+    }
+
+    fun toggleDateSearchFolder(id: String, enabled: Boolean) {
+        appPreferences.dateSearchFolders.getAndSet { folders ->
+            folders.map { folder ->
+                if (folder.id == id) folder.copy(enabled = enabled) else folder
+            }
+        }
+    }
+
+    fun addDateSearchFolder(name: String, range: DateRange) {
+        appPreferences.dateSearchFolders.getAndSet { folders ->
+            folders + DateSearchFolder(
+                id = UUID.randomUUID().toString(),
+                name = name,
+                range = range,
+                enabled = true,
+            )
+        }
+    }
+
+    fun removeDateSearchFolder(id: String) {
+        appPreferences.dateSearchFolders.getAndSet { folders ->
+            folders.filterNot { it.id == id }
+        }
+    }
 
     fun updateRefreshInterval(interval: RefreshInterval) {
         refreshScheduler.update(interval)

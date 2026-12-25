@@ -100,7 +100,7 @@ object SettingsRegistry {
                 ),
                 SettingsSection(
                     title = null,
-                    settings = listOf(Setting.FILTERS),
+                    settings = listOf(Setting.DATE_SEARCH_FOLDERS, Setting.FILTERS),
                 ),
             )
 
@@ -228,6 +228,7 @@ object SettingsRegistry {
             Setting.CONFIRM_MARK_ALL_READ -> R.string.settings_confirm_mark_all_read
             Setting.AFTER_READ_ALL -> R.string.after_read_all_behavior_label
             Setting.MARK_ALL_READ_POSITION -> R.string.mark_all_read_button_position
+            Setting.DATE_SEARCH_FOLDERS -> R.string.date_folders_title
             Setting.FILTERS -> R.string.filters_title
             Setting.UNREAD_BADGES -> R.string.settings_panel_unread_counts_title
             Setting.READER_STYLE -> R.string.article_style_options
@@ -302,6 +303,10 @@ object SettingsRegistry {
             Setting.OPEN_EXTERNAL_LINKS_ADJACENT -> listOf(R.string.settings_open_external_links_adjacent_subtitle)
             Setting.FULL_WIDTH_MEDIA_CAPTIONS -> listOf(R.string.settings_full_width_media_captions_subtitle)
             Setting.AUTO_DELETE -> listOf(R.string.settings_option_auto_delete_articles_title)
+            Setting.DATE_SEARCH_FOLDERS -> listOf(
+                R.string.date_folders_supporting_text,
+                R.string.filter_today,
+            )
             Setting.FILTERS -> listOf(R.string.filters_supporting_text)
             Setting.UNREAD_BADGES -> listOf(
                 R.string.badge_style_count,

@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.capyreader.app.R
 import com.capyreader.app.ui.navigationTitle
 import com.jocmp.capy.ArticleFilter
+import com.jocmp.capy.DateSearchFolder
 import com.jocmp.capy.Feed
 import com.jocmp.capy.Folder
 import com.jocmp.capy.SavedSearch
@@ -28,6 +29,7 @@ fun FilterAppBarTitle(
     allFeeds: List<Feed>,
     allFolders: List<Folder>,
     allSavedSearches: List<SavedSearch>,
+    allDateSearchFolders: List<DateSearchFolder> = emptyList(),
     onRequestJumpToTop: () -> Unit
 ) {
     val text = when (filter) {
@@ -44,6 +46,9 @@ fun FilterAppBarTitle(
             allSavedSearches.find { it.id == filter.savedSearchID }?.name
 
         is ArticleFilter.Today -> stringResource(R.string.filter_today)
+
+        is ArticleFilter.DateRange ->
+            allDateSearchFolders.find { it.id == filter.folderID }?.name
     }.orEmpty()
 
     Box(

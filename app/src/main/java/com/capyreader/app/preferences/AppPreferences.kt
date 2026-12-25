@@ -10,6 +10,7 @@ import com.capyreader.app.ui.articles.DefaultPaneExpansionIndex
 import com.capyreader.app.ui.articles.MarkReadPosition
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.ArticleStatus
+import com.jocmp.capy.DateSearchFolder
 import com.jocmp.capy.articles.FontOption
 import com.jocmp.capy.articles.FontSize
 import com.jocmp.capy.articles.SortOrder
@@ -99,6 +100,23 @@ class AppPreferences(context: Context) {
 
     val pinFeedList: Preference<Boolean>
         get() = preferenceStore.getBoolean("pin_feed_list", false)
+
+    val showTodayFolder: Preference<Boolean>
+        get() = preferenceStore.getBoolean("show_today_folder", true)
+
+    val dateSearchFolders: Preference<List<DateSearchFolder>>
+        get() = preferenceStore.getObject(
+            key = "date_search_folders",
+            defaultValue = DateSearchFolder.defaults,
+            serializer = { Json.encodeToString(it) },
+            deserializer = {
+                try {
+                    Json.decodeFromString(it)
+                } catch (e: Throwable) {
+                    DateSearchFolder.defaults
+                }
+            }
+        )
 
     fun pinFeedGroup(type: FeedGroup): Preference<Boolean> {
         return preferenceStore.getBoolean("feed_group_${type.toString().lowercase()}", true)

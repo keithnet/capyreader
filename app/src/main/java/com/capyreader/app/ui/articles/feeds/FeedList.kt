@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -45,6 +46,7 @@ import com.capyreader.app.ui.navigationTitle
 import com.capyreader.app.ui.savedSearchNavTitle
 import com.capyreader.app.ui.theme.CapyTheme
 import com.jocmp.capy.ArticleFilter
+import com.jocmp.capy.DateSearchFolder
 import com.jocmp.capy.Feed
 import com.jocmp.capy.Folder
 import com.jocmp.capy.SavedSearch
@@ -56,12 +58,16 @@ fun FeedList(
     filter: ArticleFilter,
     statusCount: Long,
     todayCount: Long,
+    showToday: Boolean = true,
+    dateSearchFolders: List<DateSearchFolder> = emptyList(),
+    dateSearchFolderCounts: Map<String, Long> = emptyMap(),
     folders: List<Folder> = emptyList(),
     feeds: List<Feed> = emptyList(),
     readLaterFeed: Feed? = null,
     savedSearches: List<SavedSearch> = emptyList(),
     onFilterSelect: () -> Unit,
     onSelectToday: () -> Unit,
+    onSelectDateSearchFolder: (folder: DateSearchFolder) -> Unit = {},
     onSelectSavedSearch: (search: SavedSearch) -> Unit,
     refreshState: AngleRefreshState,
     onRefresh: () -> Unit,
@@ -165,34 +171,72 @@ fun FeedList(
             )
         }
 
-        Box {
-            val (showTodayMenu, setShowTodayMenu) = remember { mutableStateOf(false) }
+        if (showToday) {
+            Box {
+                val (showTodayMenu, setShowTodayMenu) = remember { mutableStateOf(false) }
 
-            DrawerItem(
-                icon = {
-                    Icon(
-                        Icons.Rounded.Today,
-                        contentDescription = null
-                    )
-                },
-                label = {
-                    ListTitle(
-                        stringResource(R.string.filter_today),
-                    )
-                },
-                badge = { CountBadge(count = todayCount) },
-                selected = filter.hasTodaySelected(),
-                onClick = { onSelectToday() },
-                onLongClick = { setShowTodayMenu(true) },
-            )
+                DrawerItem(
+                    icon = {
+                        Icon(
+                            Icons.Rounded.Today,
+                            contentDescription = null
+                        )
+                    },
+                    label = {
+                        ListTitle(
+                            stringResource(R.string.filter_today),
+                        )
+                    },
+                    badge = { CountBadge(count = todayCount) },
+                    selected = filter.hasTodaySelected(),
+                    onClick = { onSelectToday() },
+                    onLongClick = { setShowTodayMenu(true) },
+                )
 
-            MarkAllReadMenu(
-                expanded = showTodayMenu,
-                onDismiss = { setShowTodayMenu(false) },
-                onMarkAllRead = {
-                    onMarkAllRead(ArticleFilter.Today(filter.status))
-                },
-            )
+                MarkAllReadMenu(
+                    expanded = showTodayMenu,
+                    onDismiss = { setShowTodayMenu(false) },
+                    onMarkAllRead = {
+                        onMarkAllRead(ArticleFilter.Today(filter.status))
+                    },
+                )
+            }
+        }
+
+        dateSearchFolders.forEach { folder ->
+            Box {
+                val (showMenu, setShowMenu) = remember { mutableStateOf(false) }
+
+                DrawerItem(
+                    icon = {
+                        Icon(
+                            Icons.Rounded.DateRange,
+                            contentDescription = null
+                        )
+                    },
+                    label = {
+                        ListTitle(folder.name)
+                    },
+                    badge = { CountBadge(count = dateSearchFolderCounts[folder.id] ?: 0L) },
+                    selected = filter.isDateRangeSelected(folder),
+                    onClick = { onSelectDateSearchFolder(folder) },
+                    onLongClick = { setShowMenu(true) },
+                )
+
+                MarkAllReadMenu(
+                    expanded = showMenu,
+                    onDismiss = { setShowMenu(false) },
+                    onMarkAllRead = {
+                        onMarkAllRead(
+                            ArticleFilter.DateRange(
+                                folderID = folder.id,
+                                range = folder.range,
+                                dateRangeStatus = filter.status,
+                            )
+                        )
+                    },
+                )
+            }
         }
 
         if (readLaterFeed != null) {
