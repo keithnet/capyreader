@@ -1,3 +1,5 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Properties
 
 plugins {
@@ -19,6 +21,12 @@ if (rootProject.file("secrets.properties").exists()) {
     secrets.load(rootProject.file("secrets.properties").inputStream())
 }
 
+val buildDate = LocalDate.now(ZoneOffset.UTC).toString()
+val upstreamTag = providers.exec {
+    commandLine("git", "describe", "--tags", "--match", "[0-9]*", "--abbrev=0")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim() }.orNull?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "com.capyreader.app"
     compileSdk {
@@ -38,7 +46,8 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
-        versionNameSuffix = "-fork"
+        upstreamTag?.let { versionName = it }
+        versionNameSuffix = "-fork-$buildDate"
     }
 
     testOptions {
