@@ -23,14 +23,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.capyreader.app.preferences.AppPreferences
@@ -50,6 +49,10 @@ import com.capyreader.app.ui.shared.materialSharedAxisXOut
 import com.capyreader.app.ui.settings.SettingsScreen
 import com.capyreader.app.ui.theme.CapyTheme
 import com.capyreader.app.unloadAccountModules
+import com.capyreader.app.ui.articles.ListFollower
+import com.jocmp.capy.ArticleFilter
+import kotlinx.coroutines.flow.collectLatest
+import org.koin.core.context.GlobalContext
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -61,15 +64,32 @@ fun App(
     deepLink: List<NavKey>? = null,
     onDeepLinkConsumed: () -> Unit = {},
 ) {
-    val backStack = rememberNavBackStack(*startBackStack.toTypedArray())
+    val navigator = rememberNavigator(startBackStack)
     var pendingSavedSearchID by remember { mutableStateOf<String?>(null) }
 
     // Warm-start deep links (onNewIntent): replace the back stack with the link's synthetic stack.
     LaunchedEffect(deepLink) {
         val target = deepLink ?: return@LaunchedEffect
         onDeepLinkConsumed()
-        backStack.clear()
-        backStack.addAll(target)
+        navigator.openDeepLink(target)
+    }
+
+    // Remembers the open list for the next launch, and moves it on if its feed or folder goes away.
+    LaunchedEffect(navigator) {
+        snapshotFlow { navigator.listFilter }.collectLatest { filter ->
+            filter ?: return@collectLatest
+            appPreferences.filter.set(filter)
+
+            GlobalContext.get().get<ListFollower>().replacement(filter).collect { replacement ->
+                if (navigator.listFilter == filter) {
+                    navigator.showList(replacement)
+                }
+            }
+        }
+    }
+
+    fun openArticles() {
+        navigator.resetTo(Route.ArticleList(appPreferences.filter.get()))
     }
 
     val singlePaneArticles by appPreferences.singlePaneArticles.collectChangesWithCurrent()
@@ -132,126 +152,128 @@ fun App(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background
             ) {
-              ModalNavigationDrawer(
-                  drawerState = drawerState,
-                  gesturesEnabled = drawerState.isOpen,
-                  drawerContent = {
-                      ModalDrawerSheet { drawerContent?.invoke() }
-                  },
-              ) {
-              CompositionLocalProvider(
-                  LocalArticlePaneExpansion provides paneExpansion,
-                  LocalAppDrawer provides drawerController,
-              ) {
-                NavDisplay(
-                    backStack = backStack,
-                    onBack = { backStack.pop() },
-                    // Scope a ViewModelStore per NavEntry so each route instance gets its own
-                    // ViewModel (Login per source, ArticleDetail per article id).
-                    entryDecorators = listOf(
-                        rememberSaveableStateHolderNavEntryDecorator(),
-                        rememberViewModelStoreNavEntryDecorator(),
-                    ),
-                    sceneStrategies = listOf(mediaSceneStrategy, listDetailStrategy),
-                    entryProvider = entryProvider {
-                        entry<Route.AddAccount> {
-                            AddAccountScreen(
-                                onAddSuccess = { backStack.resetToArticles(appPreferences) },
-                                onNavigateToLogin = { source -> backStack.add(Route.Login(source)) }
-                            )
-                        }
-                        entry<Route.Login> { key ->
-                            LoginScreen(
-                                viewModel = koinViewModel { parametersOf(key.source) },
-                                onNavigateBack = { backStack.pop(key) },
-                                onSuccess = { backStack.resetToArticles(appPreferences) },
-                            )
-                        }
-                        entry<Route.Settings> { key ->
-                            SettingsScreen(
-                                onRemoveAccount = {
-                                    backStack.resetTo(Route.AddAccount)
-                                    unloadAccountModules()
-                                },
-                                onNavigateBack = { backStack.pop(key) }
-                            )
-                        }
-                        entry<Route.ArticleList>(
-                            metadata = ListDetailSceneStrategy.listPane(
-                                detailPlaceholder = {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CapyPlaceholder()
-                                    }
+                ModalNavigationDrawer(
+                    drawerState = drawerState,
+                    gesturesEnabled = drawerState.isOpen,
+                    drawerContent = {
+                        ModalDrawerSheet { drawerContent?.invoke() }
+                    },
+                ) {
+                    CompositionLocalProvider(
+                        LocalArticlePaneExpansion provides paneExpansion,
+                        LocalAppDrawer provides drawerController,
+                    ) {
+                        NavDisplay(
+                            backStack = navigator.backStack,
+                            onBack = navigator::goBack,
+                            // Scope a ViewModelStore per NavEntry so each route instance gets its own
+                            // ViewModel (Login per source, ArticleDetail per article id).
+                            entryDecorators = listOf(
+                                rememberSaveableStateHolderNavEntryDecorator(),
+                                rememberViewModelStoreNavEntryDecorator(),
+                            ),
+                            sceneStrategies = listOf(mediaSceneStrategy, listDetailStrategy),
+                            entryProvider = entryProvider {
+                                entry<Route.AddAccount> {
+                                    AddAccountScreen(
+                                        onAddSuccess = { openArticles() },
+                                        onNavigateToLogin = { source -> navigator.navigate(Route.Login(source)) }
+                                    )
                                 }
-                            )
-                        ) {
-                            ArticleScreen(
-                                onSelectArticle = { id, searchQuery ->
-                                    backStack.openArticle(id, searchQuery)
-                                },
-                                onNavigateToSettings = { backStack.add(Route.Settings) },
-                                onCloseArticle = { backStack.closeArticle() },
-                                selectedArticleID = (backStack.lastOrNull() as? Route.ArticleDetail)?.articleID,
-                                pendingSavedSearchID = pendingSavedSearchID,
-                                onPendingSavedSearchConsumed = { pendingSavedSearchID = null },
-                            )
-                        }
-                        entry<Route.ArticleDetail>(
-                            // Stable contentKey: next/previous swaps the article id without remounting
-                            // the reader, so the chrome persists and content transitions animate.
-                            clazzContentKey = { ARTICLE_DETAIL_CONTENT_KEY },
-                            // On phone (single pane) the list <-> detail navigation is a scene change;
-                            // animate it with the shared-axis-X motion the pane scaffold used originally
-                            // instead of the default cross-fade. On tablet both panes share one scene,
-                            // so this never fires there.
-                            metadata = ListDetailSceneStrategy.detailPane() +
-                                NavDisplay.transitionSpec {
-                                    sharedAxisXEnter(forward = true) togetherWith
-                                        sharedAxisXExit(forward = true)
-                                } +
-                                NavDisplay.popTransitionSpec {
-                                    sharedAxisXEnter(forward = false) togetherWith
-                                        sharedAxisXExit(forward = false)
-                                } +
-                                NavDisplay.predictivePopTransitionSpec {
-                                    sharedAxisXEnter(forward = false) togetherWith
-                                        sharedAxisXExit(forward = false)
-                                },
-                        ) { key ->
-                            ArticleDetailScreen(
-                                articleID = key.articleID,
-                                searchQuery = key.searchQuery,
-                                onBackPressed = { backStack.popIf { it is Route.ArticleDetail } },
-                                onSelectArticle = { id -> backStack.openArticle(id, key.searchQuery) },
-                                onSelectMedia = { media -> backStack.add(Route.MediaViewer(media)) },
-                                onFullscreenVideo = { uri -> backStack.add(Route.VideoViewer(uri)) },
-                                onSelectSavedSearch = { savedSearchID ->
-                                    pendingSavedSearchID = savedSearchID
-                                    backStack.closeArticle()
-                                },
-                            )
-                        }
-                        entry<Route.MediaViewer>(
-                            metadata = MediaSceneStrategy.overlay(),
-                        ) { key ->
-                            MediaScreen(
-                                media = key.media,
-                                onDismiss = { backStack.pop(key) },
-                            )
-                        }
-                        entry<Route.VideoViewer> { key ->
-                            VideoScreen(
-                                uri = key.uri,
-                                onDismiss = { backStack.pop(key) },
-                            )
-                        }
+                                entry<Route.Login> { key ->
+                                    LoginScreen(
+                                        viewModel = koinViewModel { parametersOf(key.source) },
+                                        onNavigateBack = { navigator.goBack(key) },
+                                        onSuccess = { openArticles() },
+                                    )
+                                }
+                                entry<Route.Settings> { key ->
+                                    SettingsScreen(
+                                        onRemoveAccount = {
+                                            navigator.resetTo(Route.AddAccount)
+                                            unloadAccountModules()
+                                        },
+                                        onNavigateBack = { navigator.goBack(key) }
+                                    )
+                                }
+                                entry<Route.ArticleList>(
+                                    clazzContentKey = { key -> key.entryID },
+                                    metadata = ListDetailSceneStrategy.listPane(
+                                        detailPlaceholder = {
+                                            Box(
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                CapyPlaceholder()
+                                            }
+                                        }
+                                    )
+                                ) { key ->
+                                    ArticleScreen(
+                                        routeFilter = key.filter,
+                                        onSelectFilter = navigator::showList,
+                                        onSelectArticle = navigator::openArticle,
+                                        onNavigateToSettings = { navigator.navigate(Route.Settings) },
+                                        onCloseArticle = navigator::closeArticle,
+                                        selectedArticleID = (navigator.backStack.lastOrNull() as? Route.ArticleDetail)?.articleID,
+                                        pendingSavedSearchID = pendingSavedSearchID,
+                                        onPendingSavedSearchConsumed = { pendingSavedSearchID = null },
+                                    )
+                                }
+                                entry<Route.ArticleDetail>(
+                                    // Stable contentKey: next/previous swaps the article id without remounting
+                                    // the reader, so the chrome persists and content transitions animate.
+                                    clazzContentKey = { ARTICLE_DETAIL_CONTENT_KEY },
+                                    // On phone (single pane) the list <-> detail navigation is a scene change;
+                                    // animate it with the shared-axis-X motion the pane scaffold used originally
+                                    // instead of the default cross-fade. On tablet both panes share one scene,
+                                    // so this never fires there.
+                                    metadata = ListDetailSceneStrategy.detailPane() +
+                                        NavDisplay.transitionSpec {
+                                            sharedAxisXEnter(forward = true) togetherWith
+                                                sharedAxisXExit(forward = true)
+                                        } +
+                                        NavDisplay.popTransitionSpec {
+                                            sharedAxisXEnter(forward = false) togetherWith
+                                                sharedAxisXExit(forward = false)
+                                        } +
+                                        NavDisplay.predictivePopTransitionSpec {
+                                            sharedAxisXEnter(forward = false) togetherWith
+                                                sharedAxisXExit(forward = false)
+                                        },
+                                ) { key ->
+                                    ArticleDetailScreen(
+                                        articleID = key.articleID,
+                                        filter = navigator.listFilter ?: ArticleFilter.default(),
+                                        searchQuery = key.searchQuery,
+                                        onBackPressed = navigator::leaveArticle,
+                                        onSelectArticle = { id -> navigator.openArticle(id, key.searchQuery) },
+                                        onSelectMedia = { media -> navigator.navigate(Route.MediaViewer(media)) },
+                                        onFullscreenVideo = { uri -> navigator.navigate(Route.VideoViewer(uri)) },
+                                        onSelectSavedSearch = { savedSearchID ->
+                                            pendingSavedSearchID = savedSearchID
+                                            navigator.closeArticle()
+                                        },
+                                    )
+                                }
+                                entry<Route.MediaViewer>(
+                                    metadata = MediaSceneStrategy.overlay(),
+                                ) { key ->
+                                    MediaScreen(
+                                        media = key.media,
+                                        onDismiss = { navigator.goBack(key) },
+                                    )
+                                }
+                                entry<Route.VideoViewer> { key ->
+                                    VideoScreen(
+                                        uri = key.uri,
+                                        onDismiss = { navigator.goBack(key) },
+                                    )
+                                }
+                            }
+                        )
                     }
-                )
-              }
-              }
+                }
             }
         }
     }
@@ -275,29 +297,3 @@ private fun sharedAxisXExit(forward: Boolean) =
     })
 
 private val HandleEdgeInset = 16.dp
-
-/**
- * Opens an article in the detail pane. If a detail is already on top (reader next/previous), the
- * top entry is replaced so the back stack stays [list, detail] rather than growing per article.
- */
-private fun NavBackStack<NavKey>.openArticle(articleID: String, searchQuery: String? = null) {
-    if (lastOrNull() is Route.ArticleDetail) {
-        this[lastIndex] = Route.ArticleDetail(articleID, searchQuery)
-    } else {
-        add(Route.ArticleDetail(articleID, searchQuery))
-    }
-}
-
-private fun NavBackStack<NavKey>.closeArticle() {
-    removeAll { it is Route.ArticleDetail }
-}
-
-/** Replaces the entire back stack with [key] (account add/remove transitions). */
-private fun NavBackStack<NavKey>.resetTo(key: NavKey) {
-    clear()
-    add(key)
-}
-
-private fun NavBackStack<NavKey>.resetToArticles(appPreferences: AppPreferences) {
-    resetTo(Route.ArticleList(appPreferences.filter.get()))
-}

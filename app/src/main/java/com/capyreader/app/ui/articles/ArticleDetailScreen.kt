@@ -25,6 +25,7 @@ import com.capyreader.app.ui.isArticleSinglePane
 import com.capyreader.app.ui.articles.list.LabelBottomSheet
 import com.capyreader.app.ui.provideLinkOpener
 import com.capyreader.app.ui.rememberLocalConnectivity
+import com.jocmp.capy.ArticleFilter
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -36,6 +37,7 @@ import org.koin.compose.koinInject
 @Composable
 fun ArticleDetailScreen(
     articleID: String,
+    filter: ArticleFilter,
     searchQuery: String?,
     onBackPressed: () -> Unit,
     onSelectArticle: (id: String) -> Unit,
@@ -45,7 +47,7 @@ fun ArticleDetailScreen(
     viewModel: ArticleViewModel = koinViewModel(),
 ) {
     LaunchedEffect(articleID) {
-        viewModel.load(articleID, searchQuery = searchQuery)
+        viewModel.load(articleID, filter = filter, searchQuery = searchQuery)
     }
 
     val context = LocalContext.current

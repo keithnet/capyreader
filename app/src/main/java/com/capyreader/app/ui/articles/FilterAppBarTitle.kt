@@ -20,14 +20,12 @@ import com.capyreader.app.ui.navigationTitle
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.DateSearchFolder
 import com.jocmp.capy.Feed
-import com.jocmp.capy.Folder
 import com.jocmp.capy.SavedSearch
 
 @Composable
 fun FilterAppBarTitle(
     filter: ArticleFilter,
     allFeeds: List<Feed>,
-    allFolders: List<Folder>,
     allSavedSearches: List<SavedSearch>,
     allDateSearchFolders: List<DateSearchFolder> = emptyList(),
     onRequestJumpToTop: () -> Unit
@@ -38,9 +36,7 @@ fun FilterAppBarTitle(
             allFeeds.find { it.id == filter.feedID }?.displayTitle()
         }
 
-        is ArticleFilter.Folders -> {
-            allFolders.find { it.title == filter.folderTitle }?.title
-        }
+        is ArticleFilter.Folders -> filter.folderTitle
 
         is ArticleFilter.SavedSearches ->
             allSavedSearches.find { it.id == filter.savedSearchID }?.name
@@ -79,7 +75,6 @@ fun FilterAppBarTitlePreview() {
             FilterAppBarTitle(
                 filter = ArticleFilter.default(),
                 allFeeds = emptyList(),
-                allFolders = emptyList(),
                 allSavedSearches = emptyList(),
                 onRequestJumpToTop = {}
             )

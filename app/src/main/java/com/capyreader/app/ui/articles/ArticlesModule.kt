@@ -1,16 +1,17 @@
 package com.capyreader.app.ui.articles
 
-import com.capyreader.app.preferences.AppPreferences
 import com.capyreader.app.ui.addintent.AddLinkViewModel
 import com.capyreader.app.ui.articles.audio.AudioPlayerController
 import com.capyreader.app.ui.articles.feeds.edit.EditFeedViewModel
 import com.capyreader.app.ui.articles.reader.VideoAspectRatios
 import com.capyreader.app.ui.articles.reader.VideoPlayerViewModel
+import com.jocmp.capy.ArticleFilter
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 internal val articlesModule = module {
     single { ArticleSessionCutoff() }
+    single { ListFollower(account = get()) }
     factory {
         AddFeedViewModel(
             account = get(),
@@ -31,15 +32,16 @@ internal val articlesModule = module {
             context = get()
         )
     }
-    viewModel {
-        val appPreferences = get<AppPreferences>()
-
+    viewModel { (filter: ArticleFilter) ->
         ArticleScreenViewModel(
+            initialFilter = filter,
             account = get(),
-            appPreferences = appPreferences,
+            appPreferences = get(),
             notificationHelper = get(),
+            syncFailureNotifier = get(),
             application = get(),
             articleCutoff = get(),
+            listFollower = get(),
         )
     }
     viewModel {
@@ -59,12 +61,6 @@ internal val articlesModule = module {
     viewModel {
         EditFeedViewModel(
             account = get(),
-        )
-    }
-    viewModel {
-        EditFolderViewModel(
-            account = get(),
-            appPreferences = get(),
         )
     }
 }

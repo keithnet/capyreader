@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -106,7 +105,6 @@ import com.jocmp.capy.Feed
 import com.jocmp.capy.Folder
 import com.jocmp.capy.MarkRead
 import com.jocmp.capy.SavedSearch
-import com.jocmp.capy.common.launchIO
 import com.jocmp.capy.common.launchUI
 import com.jocmp.capy.logging.CapyLog
 import kotlinx.coroutines.FlowPreview
@@ -118,24 +116,30 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3Api::class, FlowPreview::class)
 @Composable
 fun ArticleScreen(
+    routeFilter: ArticleFilter,
+    onSelectFilter: (filter: ArticleFilter) -> Unit,
     onSelectArticle: (articleID: String, searchQuery: String?) -> Unit,
     onNavigateToSettings: () -> Unit,
     onCloseArticle: () -> Unit = {},
-    viewModel: ArticleScreenViewModel = koinViewModel(),
+    viewModel: ArticleScreenViewModel = koinViewModel { parametersOf(routeFilter) },
     appPreferences: AppPreferences = koinInject(),
     selectedArticleID: String? = null,
     pendingSavedSearchID: String? = null,
     onPendingSavedSearchConsumed: () -> Unit = {},
 ) {
+    LaunchedEffect(viewModel, routeFilter) {
+        viewModel.showFilter(routeFilter)
+    }
+
     val currentFeed by viewModel.currentFeed.collectAsStateWithLifecycle(initialValue = null)
     val feeds by viewModel.topLevelFeeds.collectAsStateWithLifecycle(initialValue = emptyList())
     val readLaterFeed by viewModel.readLaterFeed.collectAsStateWithLifecycle(initialValue = null)
     val allFeeds by viewModel.allFeeds.collectAsStateWithLifecycle(initialValue = emptyList())
-    val allFolders by viewModel.allFolders.collectAsStateWithLifecycle(initialValue = emptyList())
     val folders by viewModel.folders.collectAsStateWithLifecycle(initialValue = emptyList())
     val savedSearches by viewModel.savedSearches.collectAsStateWithLifecycle(initialValue = emptyList())
     val allSavedSearches by viewModel.allSavedSearches.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -157,7 +161,7 @@ fun ArticleScreen(
     LaunchedEffect(pendingSavedSearchID) {
         val savedSearchID = pendingSavedSearchID ?: return@LaunchedEffect
         onPendingSavedSearchConsumed()
-        viewModel.selectSavedSearch(savedSearchID)
+        viewModel.savedSearchFilter(savedSearchID)?.let(onSelectFilter)
     }
 
     val canSwipeBottom = when (swipeBottom) {
@@ -207,6 +211,7 @@ fun ArticleScreen(
                         }
                     }
                 },
+                onOpenNext = onSelectFilter,
                 range = range,
             )
         }
@@ -323,7 +328,7 @@ fun ArticleScreen(
         )
 
         suspend fun openNextStatus(action: suspend () -> Unit) {
-            scope.launchIO { action() }
+            scope.launchUI { action() }
         }
 
         fun markAllRead(range: MarkRead) {
@@ -352,7 +357,7 @@ fun ArticleScreen(
                 ArticleListVerticalSwipe.NEXT_FEED -> {
                     coroutineScope.launchUI {
                         openNextStatus {
-                            viewModel.requestNextFeed()
+                            nextFilter?.let { onSelectFilter(it.toFilter(filter.status)) }
                         }
                     }
                 }
@@ -422,7 +427,9 @@ fun ArticleScreen(
 
         val onFeedAdded = { feedID: String ->
             coroutineScope.launch {
-                openNextList { viewModel.selectFeed(feedID) }
+                openNextList {
+                    viewModel.feedFilter(feedID)?.let(onSelectFilter)
+                }
 
                 showSnackbar(addFeedSuccessMessage)
             }
@@ -456,36 +463,62 @@ fun ArticleScreen(
             }
         }
 
+        fun selectOrReselect(target: ArticleFilter) {
+            if (target != filter) {
+                onSelectFilter(target)
+            } else {
+                viewModel.reselectFilter()
+            }
+        }
+
         val selectFilter = {
-            openDrawerSelection { viewModel.selectArticleFilter() }
+            openDrawerSelection {
+                selectOrReselect(ArticleFilter.Articles(articleStatus = filter.status))
+            }
         }
 
         val selectStatus = { status: ArticleStatus ->
             if (status == filter.status) {
                 scrollToTop()
             } else {
-                viewModel.selectStatus(status)
+                onSelectFilter(filter.withStatus(status))
             }
         }
 
         val selectFeed = { feed: Feed, folderTitle: String? ->
-            openDrawerSelection { viewModel.selectFeed(feed.id, folderTitle) }
+            openDrawerSelection {
+                viewModel.feedFilter(feed.id, folderTitle)?.let(::selectOrReselect)
+            }
         }
 
         val selectFolder = { folder: Folder ->
-            openDrawerSelection { viewModel.selectFolder(folder.title) }
+            openDrawerSelection {
+                selectOrReselect(viewModel.folderFilter(folder.title))
+            }
         }
 
         val selectSavedSearch = { savedSearch: SavedSearch ->
-            openDrawerSelection { viewModel.selectSavedSearch(savedSearch.id) }
+            openDrawerSelection {
+                viewModel.savedSearchFilter(savedSearch.id)?.let(::selectOrReselect)
+            }
         }
 
         val selectToday = {
-            openDrawerSelection { viewModel.selectToday() }
+            openDrawerSelection {
+                selectOrReselect(ArticleFilter.Today(todayStatus = filter.status))
+            }
         }
 
         val selectDateSearchFolder = { folder: DateSearchFolder ->
-            openDrawerSelection { viewModel.selectDateSearchFolder(folder) }
+            openDrawerSelection {
+                selectOrReselect(
+                    ArticleFilter.DateRange(
+                        folderID = folder.id,
+                        range = folder.range,
+                        dateRangeStatus = filter.status,
+                    )
+                )
+            }
         }
 
         val onTogglePin: (() -> Unit)? = if (canPin) {
@@ -525,7 +558,7 @@ fun ArticleScreen(
                         readLaterFeed = readLaterFeed,
                         onSelectFolder = selectFolder,
                         onSelectFeed = selectFeed,
-                        onMarkAllRead = { viewModel.markAllRead(filter = it) },
+                        onMarkAllRead = { viewModel.markAllRead(onOpenNext = onSelectFilter, filter = it) },
                         onFeedAdded = { onFeedAdded(it) },
                         savedSearches = savedSearches,
                         onSelectSavedSearch = selectSavedSearch,
@@ -607,12 +640,7 @@ fun ArticleScreen(
                             ArticleListTopBar(
                                 onRequestJumpToTop = { scrollToTop() },
                                 onNavigateToDrawer = { openDrawer() },
-                                onRemoveFolder = { folderTitle, completion ->
-                                    viewModel.removeFolder(
-                                        folderTitle,
-                                        completion
-                                    )
-                                },
+                                onRemoveFolder = folderActions.removeFolder,
                                 scrollBehavior = scrollBehavior,
                                 search = search,
                                 filter = filter,
@@ -620,7 +648,6 @@ fun ArticleScreen(
                                 feeds = allFeeds,
                                 savedSearches = allSavedSearches,
                                 dateSearchFolders = allDateSearchFolders,
-                                folders = allFolders,
                                 source = viewModel.source,
                                 showDrawerButton = !isFeedListPinned,
                                 isFeedListPinned = isFeedListPinned,
@@ -629,30 +656,39 @@ fun ArticleScreen(
                         snackbarHost = {
                             SnackbarHost(hostState = snackbarHostState)
                         },
-                        floatingActionButtonPosition = FabPosition.Center,
-                        floatingActionButton = {
+                        bottomBar = {
                             val audio = audioEnclosure
                             val player = audioPlayer
-                            if (audio != null && player != null) {
-                                AudioMiniPlayer(
-                                    player = player,
-                                    onClick = {
-                                        closeDrawer()
-                                        onSelectArticle(audio.articleID, null)
-                                    },
-                                    onDismiss = {
-                                        audioController.dismiss()
-                                    },
-                                )
-                            }
-                        },
-                        bottomBar = {
+
                             ArticleStatusBottomBar(
                                 status = filter.status,
                                 onSelectStatus = { selectStatus(it) },
+                                listState = listState,
+                                audioPlayer = if (audio != null && player != null) {
+                                    { compact, showArtwork, onExpand ->
+                                        AudioMiniPlayer(
+                                            audio = audio,
+                                            player = player,
+                                            compact = compact,
+                                            showArtwork = showArtwork,
+                                            onExpand = onExpand,
+                                            onClick = {
+                                                closeDrawer()
+                                                onSelectArticle(audio.articleID, null)
+                                            },
+                                            onDismiss = {
+                                                audioController.dismiss()
+                                            },
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                             )
                         }
                     ) { innerPadding ->
+                        val bottomPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
+
                         ArticleListScaffold(
                             padding = innerPadding,
                             showOnboarding = showOnboarding,
@@ -676,6 +712,7 @@ fun ArticleScreen(
                                 SwipeUpActionBox(
                                     modifier = Modifier.fillMaxSize(),
                                     enabled = canSwipeBottom,
+                                    indicatorPadding = bottomPadding,
                                     onRequestNext = {
                                         onSwipeUp()
                                     },
@@ -687,7 +724,7 @@ fun ArticleScreen(
                                     } else {
                                         ArticleList(
                                             articles = articles,
-                                            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
+                                            contentPadding = bottomPadding,
                                             selectedArticleKey = selectedArticleID,
                                             listState = listState,
                                             enableMarkReadOnScroll = viewModel.markReadOnScrollEnabled,
@@ -813,7 +850,7 @@ fun ArticleScreen(
             onRequestFilter = selectFilter,
             onRequestFolder = selectFolder,
             enabled = selectedArticleID == null && !search.isActive,
-            isDrawerOpen = !isFeedListPinned && drawerState.isOpen,
+            isDrawerOpen = !isFeedListPinned && (drawerState.isOpen || drawerState.targetValue == DrawerValue.Open),
             isDrawerPinned = isFeedListPinned,
             toggleDrawer = {
                 toggleDrawer()
@@ -852,9 +889,8 @@ fun rememberFolderActions(viewModel: ArticleScreenViewModel): FolderActions {
     return remember {
         FolderActions(
             updateExpanded = viewModel::expandFolder,
-            removeFolder = { folderTitle, completion ->
-                viewModel.removeFolder(folderTitle, completion)
-            },
+            removeFolder = viewModel::removeFolder,
+            renameFolder = viewModel::renameFolder,
         )
     }
 }

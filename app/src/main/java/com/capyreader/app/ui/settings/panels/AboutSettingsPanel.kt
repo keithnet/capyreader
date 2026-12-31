@@ -118,7 +118,7 @@ fun AboutSettingsPanel() {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     TextButton(onClick = { linkOpener.open(Support.ABOUT_URL.toUri()) }) {
                         Text(
-                            text = "Made with ♥ in Michigan",
+                            text = "Made with ♥ in Michigan; Forked and improved for tablets with much love and appreciation in Wisconsin🧀.",
                         )
                     }
                 }
